@@ -60,7 +60,7 @@ export function ContextAssistant({
   };
   const content = (
     <div className="space-y-5">
-      <div className="rounded-xl bg-brand-50 p-4">
+      <div className="rounded-xl bg-[#f4f6f5] p-4">
         <Badge>AI assistant · guided preview</Badge>
         <p className="mt-3 text-sm leading-6">
           Guidance for <strong className="capitalize">{section}</strong>, with
@@ -91,12 +91,12 @@ export function ContextAssistant({
       {answer && (
         <div
           role="status"
-          className="rounded-xl border border-brand-200 p-4 text-sm leading-7"
+          className="rounded-xl border border-[#dfe4e1] p-4 text-sm leading-7"
         >
           {answer}
           {answerSource && (
             <a
-              className="mt-3 block text-xs text-brand-800 underline"
+              className="mt-3 block text-xs text-ink underline"
               href={answerSource.url}
               target="_blank"
               rel="noreferrer"
@@ -114,7 +114,7 @@ export function ContextAssistant({
         className="flex gap-2"
       >
         <input
-          aria-label="Ask the section assistant"
+          aria-label="Ask Sage"
           className="workspace-field min-w-0"
           placeholder="Ask about this section…"
           value={question}
@@ -136,7 +136,7 @@ export function ContextAssistant({
       {(allSources || onClose ? sources : sources.slice(0, 1)).map((source) => (
         <article key={source.id} className="rounded-xl border border-line p-4">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-brand-700">
+            <span className="text-xs font-medium text-ink">
               {source.agency}
             </span>
             <span className="text-[11px] text-muted">Reference guidance</span>
@@ -145,7 +145,7 @@ export function ContextAssistant({
           <p className="mt-2 text-xs leading-6 text-muted">{source.summary}</p>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
             <a
-              className="inline-flex min-h-10 items-center gap-1 text-xs text-brand-800 underline"
+              className="inline-flex min-h-10 items-center gap-1 text-xs text-ink underline"
               href={source.url}
               target="_blank"
               rel="noreferrer"
@@ -212,14 +212,14 @@ export function ContextAssistant({
         </button>
       )}
       {notice && (
-        <p role="status" className="text-sm text-brand-800">
+        <p role="status" className="text-sm text-ink">
           {notice}
         </p>
       )}
     </div>
   );
   return onClose ? (
-    <Modal title="Provider assistant" onClose={onClose}>
+    <Modal title="Sage" onClose={onClose}>
       {content}
     </Modal>
   ) : (
@@ -231,11 +231,12 @@ export function AssistantButton({ section }: { section: string }) {
   return (
     <>
       <button
-        className="secondary-button min-h-11"
-        onClick={() => setOpen(true)}
+        className="secondary-button"
+        // With a live workspace this opens Sage itself; the demo workspace keeps its built-in guide.
+        onClick={() => (isMockMode ? setOpen(true) : window.dispatchEvent(new CustomEvent("provider-assistant")))}
       >
         <Sparkles size={16} />
-        Section assistant
+        Ask Sage
       </button>
       {open && (
         <ContextAssistant section={section} onClose={() => setOpen(false)} />

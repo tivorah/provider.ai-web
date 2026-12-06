@@ -123,8 +123,8 @@ export const initialMessages: Message[] = [
   {
     id: "m6",
     account: "zoho",
-    from: "Provider.ai Team",
-    email: "hello@provider.ai",
+    from: "VivaWorkbench Team",
+    email: "hello@vivaworkbench.com",
     subject: "Draft: worker onboarding reminder",
     preview: "Reminder to complete your remaining onboarding documents…",
     time: "29 Jul",

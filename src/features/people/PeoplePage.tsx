@@ -1,3 +1,4 @@
+import { Pagination, usePagination } from "../../components/Pagination";
 import { PageHeader } from "../../components/PageHeader";
 import {
   AlertTriangle,
@@ -35,6 +36,10 @@ export function PeoplePage() {
   const [personTab, setPersonTab] = useState("Overview");
   const [query, setQuery] = useState("");
   const [adding, setAdding] = useState(false);
+  const visiblePeople = peopleList
+    .filter((person) => filter === "All people" || person.status === filter)
+    .filter((person) => `${person.name} ${person.role} ${person.location} ${person.type}`.toLowerCase().includes(query.trim().toLowerCase()));
+  const { pageItems, pagination } = usePagination(visiblePeople);
   if (selectedPerson)
     return (
       <PersonRecord
@@ -83,8 +88,8 @@ export function PeoplePage() {
         />
       </div>
       <article className="table-panel [border:1px_solid_var(--border)] [border-radius:14px] [background:white] [overflow:hidden] [box-shadow:none] max-[760px]:[overflow-x:auto]">
-        <div className="table-panel-head [padding:12px_14px] [display:flex] [align-items:center] [gap:9px] [border-bottom:1px_solid_var(--border)] [&_.compact-search]:[margin-left:auto] [&_.compact-search]:[width:200px] [&_button]:[font-size:13px]">
-          <div className="segmented [padding:3px] [border-radius:9px] [background:#ecf3fa] [display:flex] [&_button]:[border:0] [&_button]:[border-radius:7px] [&_button]:[padding:7px_10px] [&_button]:[background:transparent] [&_button]:[color:#8d8d9b] [&_button]:[font-size:11px] [&_button]:[font-weight:700] [&_button.active]:[background:white] [&_button.active]:[color:#4682c6] [&_button.active]:[box-shadow:none] [&_button]:[font-size:11px] [&_button]:[font-size:14px]">
+        <div className="table-panel-head [padding:12px_14px] [display:flex] [align-items:center] [gap:9px] [border-bottom:1px_solid_var(--border)] [&_.compact-search]:[margin-left:auto] [&_.compact-search]:[width:240px] [&_button]:[font-size:13px]">
+          <div className="segmented flex gap-0.5 rounded-[10px] border border-[#e5eae7] bg-[#f1f5f3] p-[3px] [&_button]:min-h-8 [&_button]:rounded-[7px] [&_button]:border-0 [&_button]:bg-transparent [&_button]:px-3 [&_button]:text-[13px] [&_button]:font-medium [&_button]:text-[#6b6e66] [&_button:hover]:text-ink [&_button.active]:bg-white [&_button.active]:text-ink [&_button.active]:shadow-[0_1px_2px_rgba(16,24,40,.08),0_0_0_1px_#e5eae7]">
             {["All people", "Roster ready", "Action needed", "Onboarding"].map(
               (item) => (
                 <button
@@ -97,7 +102,7 @@ export function PeoplePage() {
               ),
             )}
           </div>
-          <label className="compact-search [display:flex] [align-items:center] [gap:8px] [border:1px_solid_var(--border)] [border-radius:10px] [background:white] [color:#9999aa] [padding:0_11px] [&_input]:[width:100%] [&_input]:[border:0] [&_input]:[outline:0] [&_input]:[background:transparent] [&_input]:[padding:10px_0] [&_input]:[font-size:11px] [&_input]:[font-size:14px]">
+          <label className="compact-search flex h-9 items-center gap-2 rounded-lg border border-[#d5dcd8] bg-white px-2.5 text-[#9a9d94] [&_input]:w-full [&_input]:border-0 [&_input]:bg-transparent [&_input]:text-[13px] [&_input]:text-ink [&_input]:outline-0">
             <Search size={15} />
             <input
               value={query}
@@ -107,7 +112,7 @@ export function PeoplePage() {
           </label>
         </div>
         <div className="data-table people-table [&_.data-row]:[grid-template-columns:1.55fr_.8fr_.85fr_.8fr_.72fr_26px] [&_.data-row]:[gap:12px] max-[760px]:[min-width:780px]">
-          <div className="data-row [display:grid] [align-items:center] [min-height:60px] [padding:8px_15px] [border-top:1px_solid_#dddfd7] [font-size:11px] [&:first-child]:[border-top:0] [&_strong]:[display:block] [&_small]:[display:block] [&_strong]:[font-size:11px] [&_small]:[margin-top:4px] [&_small]:[color:#9696a5] [&_small]:[font-size:11px] [font-size:11px] [&_strong]:[font-size:11px] [&_small]:[font-size:11px] [&_small]:[line-height:1.45] [font-size:11.5px] [&_strong]:[font-size:11.5px] [&_small]:[font-size:11px] [font-size:14px] [&_strong]:[font-size:14px] [&_small]:[font-size:12.5px] data-head [min-height:37px] [background:#f7f7f4] [color:#72756d] [text-transform:uppercase] [letter-spacing:.5px] [font-size:11px] [font-weight:700] [font-size:14px]">
+          <div className="data-row data-head grid items-center px-[15px] [min-height:38px] border-0 bg-[#fbfcfb] text-[11px] font-semibold uppercase tracking-[.04em] text-[#8a8d84]">
             <span>Team member</span>
             <span>Employment</span>
             <span>Readiness</span>
@@ -115,18 +120,9 @@ export function PeoplePage() {
             <span>Credentials</span>
             <span />
           </div>
-          {peopleList
-            .filter(
-              (person) => filter === "All people" || person.status === filter,
-            )
-            .filter((person) =>
-              `${person.name} ${person.role} ${person.location} ${person.type}`
-                .toLowerCase()
-                .includes(query.trim().toLowerCase()),
-            )
-            .map((person) => (
+          {pageItems.map((person) => (
               <div
-                className="data-row [display:grid] [align-items:center] [min-height:60px] [padding:8px_15px] [border-top:1px_solid_#dddfd7] [font-size:11px] [&:first-child]:[border-top:0] [&_strong]:[display:block] [&_small]:[display:block] [&_strong]:[font-size:11px] [&_small]:[margin-top:4px] [&_small]:[color:#9696a5] [&_small]:[font-size:11px] [font-size:11px] [&_strong]:[font-size:11px] [&_small]:[font-size:11px] [&_small]:[line-height:1.45] [font-size:11.5px] [&_strong]:[font-size:11.5px] [&_small]:[font-size:11px] [font-size:14px] [&_strong]:[font-size:14px] [&_small]:[font-size:12.5px] clickable-row [cursor:pointer] [transition:background_.16s_ease] [&:hover]:[background:#f7fbff]"
+                className="data-row [display:grid] [align-items:center] [min-height:60px] [padding:8px_15px] [border-top:1px_solid_#e2e7e4] [font-size:11px] [&:first-child]:[border-top:0] [&_strong]:[display:block] [&_small]:[display:block] [&_strong]:[font-size:11px] [&_small]:[margin-top:4px] [&_small]:[color:#9e9f9c] [&_small]:[font-size:11px] [font-size:11px] [&_strong]:[font-size:11px] [&_small]:[font-size:11px] [&_small]:[line-height:1.45] [font-size:11.5px] [&_strong]:[font-size:11.5px] [&_small]:[font-size:11px] [font-size:14px] [&_strong]:[font-size:14px] [&_small]:[font-size:12.5px] clickable-row [cursor:pointer] [transition:background_.16s_ease] [&:hover]:[background:#fafbfa]"
                 onClick={() => {
                   setSelectedPerson(person);
                   setPersonTab("Overview");
@@ -159,7 +155,7 @@ export function PeoplePage() {
                   <strong>
                     {person.hours} / {person.capacity} hrs
                   </strong>
-                  <span className="mini-progress [display:block] [width:82px] [height:4px] [margin-top:5px] [border-radius:3px] [background:#e9f0f8] [&_i]:[height:100%] [&_i]:[display:block] [&_i]:[border-radius:inherit] [&_i]:[background:#5d9de7]">
+                  <span className="mini-progress [display:block] [width:82px] [height:4px] [margin-top:5px] [border-radius:3px] [background:#f4f6f5] [&_i]:[height:100%] [&_i]:[display:block] [&_i]:[border-radius:inherit] [&_i]:[background:var(--color-brand-400)]">
                     <i
                       style={{
                         width: `${(person.hours / person.capacity) * 100}%`,
@@ -171,7 +167,7 @@ export function PeoplePage() {
                   <strong>{person.credentials} verified</strong>
                   <small
                     className={
-                      person.expiring ? "warning-text [color:#b36928]" : ""
+                      person.expiring ? "warning-text [color:var(--color-ink)]" : ""
                     }
                   >
                     {person.expiring
@@ -182,7 +178,7 @@ export function PeoplePage() {
                 <span>
                   <button
                     aria-label={`Open ${person.name}`}
-                    className="row-menu grid size-9 place-items-center rounded-lg border-0 bg-transparent text-muted hover:bg-brand-50 hover:text-brand-700"
+                    className="row-menu grid size-9 place-items-center rounded-lg border-0 bg-transparent text-muted hover:bg-[#f4f6f5] hover:text-ink"
                     onClick={(event) => { event.stopPropagation(); setSelectedPerson(person); setPersonTab("Overview"); }}
                   >
                     <ChevronRight size={17} />
@@ -190,17 +186,18 @@ export function PeoplePage() {
                 </span>
               </div>
             ))}
+          <Pagination {...pagination} label="people" />
         </div>
       </article>
       {adding && (
         <div
-          className="fixed inset-0 z-[120] bg-[#18202c]/35 backdrop-blur-[2px]"
+          className="fixed inset-0 z-[120] app-backdrop"
           onMouseDown={(event) =>
             event.target === event.currentTarget && setAdding(false)
           }
         >
-          <aside className="absolute inset-y-0 right-0 flex w-full max-w-[520px] flex-col border-l border-[#dddfd7] bg-white shadow-[-18px_0_50px_rgba(16,24,40,.14)]">
-            <header className="flex items-start justify-between border-b border-[#e4e7eb] px-6 py-5">
+          <aside className="absolute inset-y-0 right-0 flex w-full max-w-[520px] flex-col border-l border-[#e2e7e4] bg-white shadow-[-18px_0_50px_rgba(16,24,40,.14)]">
+            <header className="flex items-start justify-between border-b border-[#e6ebe8] px-6 py-5">
               <div>
                 <span className="text-[11px] font-bold uppercase tracking-[.08em] text-brand-600">
                   Team member record
@@ -208,13 +205,13 @@ export function PeoplePage() {
                 <h2 className="mb-0 mt-1 text-[21px]! font-semibold!">
                   Add person
                 </h2>
-                <p className="mb-0 mt-1 text-xs text-[#667085]">
+                <p className="mb-0 mt-1 text-xs text-[#777972]">
                   Create the workforce record and begin onboarding.
                 </p>
               </div>
               <button
                 type="button"
-                className="grid size-9 place-items-center rounded-lg border border-[#dddfd7] bg-white"
+                className="grid size-9 place-items-center rounded-lg border border-[#e2e7e4] bg-white"
                 onClick={() => setAdding(false)}
                 aria-label="Close add person"
               >
@@ -254,10 +251,10 @@ export function PeoplePage() {
                 setFilter("All people");
               }}
             >
-              <div className="grid flex-1 content-start gap-5 overflow-y-auto px-6 py-6 [&_label]:grid [&_label]:gap-1.5 [&_label]:text-xs [&_label]:font-semibold [&_input]:h-10 [&_input]:rounded-lg [&_input]:border [&_input]:border-[#dddfd7] [&_input]:px-3 [&_select]:h-10 [&_select]:rounded-lg [&_select]:border [&_select]:border-[#dddfd7] [&_select]:px-3">
+              <div className="grid flex-1 content-start gap-5 overflow-y-auto px-6 py-6 [&_label]:grid [&_label]:gap-1.5 [&_label]:text-xs [&_label]:font-semibold [&_input]:h-10 [&_input]:rounded-lg [&_input]:border [&_input]:border-[#e2e7e4] [&_input]:px-3 [&_select]:h-10 [&_select]:rounded-lg [&_select]:border [&_select]:border-[#e2e7e4] [&_select]:px-3">
                 <div>
                   <h3 className="m-0 text-sm">Identity and role</h3>
-                  <p className="mb-0 mt-1 text-xs text-[#667085]">
+                  <p className="mb-0 mt-1 text-xs text-[#777972]">
                     The essentials required to create the record.
                   </p>
                 </div>
@@ -307,7 +304,7 @@ export function PeoplePage() {
                   />
                 </label>
               </div>
-              <footer className="flex justify-end gap-2 border-t border-[#e4e7eb] bg-[#fafbfc] px-6 py-4">
+              <footer className="flex justify-end gap-2 border-t border-[#e6ebe8] bg-[#fbfbfb] px-6 py-4">
                 <button
                   type="button"
                   className="secondary-button"

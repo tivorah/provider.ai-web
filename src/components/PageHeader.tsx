@@ -9,6 +9,6 @@ export function PageHeader({ category, title, description, children }: {
       <h1 className="workspace-page-title">{title}</h1>
       <p className="workspace-page-description">{description}</p>
     </div>
-    {children && <div className="flex shrink-0 flex-wrap items-center gap-3">{children}</div>}
+    {children && <div className="flex shrink-0 flex-wrap items-center gap-2">{children}</div>}
   </header>;
 }

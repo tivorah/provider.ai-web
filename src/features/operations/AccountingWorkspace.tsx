@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from "react";
+import { Pagination, usePagination } from "../../components/Pagination";
+import { useMemo, useState, type FormEvent } from "react";
 import {
   ArrowUpRight,
   Download,
@@ -16,6 +17,7 @@ import {
   csvDownload,
   gross,
   money,
+  net,
   reconcile,
   subtotal,
   tax,
@@ -25,6 +27,7 @@ import {
 } from "./model";
 import { Badge, cell, head, Modal, Panel, Stat } from "./Ui";
 import { guidance, guidanceChecked } from "./guidance";
+import { liveOperations, type LiveFinance } from "./live";
 
 const tabs = [
   "Overview",
@@ -38,8 +41,19 @@ const tabs = [
   "Activity",
 ] as const;
 type Tab = (typeof tabs)[number];
-export function AccountingWorkspace() {
-  const state = useOperations();
+const notSaved = "Not yet saved to the server in live mode";
+export function AccountingWorkspace({ live }: { live?: LiveFinance } = {}) {
+  const demoState = useOperations();
+  const isLive = !!live;
+  const liveState = useMemo(
+    () => (live ? liveOperations(live.snapshot) : null),
+    [live],
+  );
+  const state = liveState ?? demoState;
+  const transactions = isLive ? [] : bankTransactions;
+  const sample = isLive ? "" : "Sample ";
+  const filePrefix = isLive ? "" : "demo-";
+  const payPeriod = live?.snapshot.payPeriod;
   const [tab, setTab] = useState<Tab>("Overview");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
@@ -71,13 +85,17 @@ export function AccountingWorkspace() {
         .includes(search.toLowerCase()) &&
       (filter === "All" ||
         (filter === "Overdue"
-          ? row.status === "Approved" && row.due < today
+          ? row.status === "Approved" && !!row.due && row.due < today
           : row.status === filter)),
   );
   const act = (
     label: string,
     change: Parameters<typeof updateOperations>[1],
   ) => {
+    if (isLive) {
+      setNotice(`${notSaved}. Nothing was changed.`);
+      return;
+    }
     try {
       updateOperations(label, change);
       setNotice(label);
@@ -90,7 +108,7 @@ export function AccountingWorkspace() {
     }
   };
   const exportInvoices = () =>
-    csvDownload("demo-invoices.csv", [
+    csvDownload(`${filePrefix}invoices.csv`, [
       [
         "Invoice",
         "Participant",
@@ -107,7 +125,7 @@ export function AccountingWorkspace() {
         row.participant,
         row.payer,
         row.due,
-        row.status,
+        row.statusLabel ?? row.status,
         subtotal(row) / 100,
         tax(row) / 100,
         total(row) / 100,
@@ -115,15 +133,19 @@ export function AccountingWorkspace() {
       ]),
     ]);
   const exportPayroll = () =>
-    csvDownload("demo-payroll-review.csv", [
-      ["DEMO ONLY - Not a payment or STP file"],
+    csvDownload(`${filePrefix}payroll-review.csv`, [
+      [
+        isLive
+          ? "Payroll review export - Not a payment or STP file"
+          : "DEMO ONLY - Not a payment or STP file",
+      ],
       [
         "Employee",
         "Hours",
         "Gross AUD",
-        "Sample PAYG AUD",
+        `${sample}PAYG AUD`,
         "Net AUD",
-        "Sample super AUD",
+        `${sample}super AUD`,
         "Review",
       ],
       ...state.workers.map((row) => [
@@ -131,11 +153,14 @@ export function AccountingWorkspace() {
         row.hours,
         gross(row) / 100,
         row.withholding / 100,
-        (gross(row) - row.withholding) / 100,
+        net(row) / 100,
         row.superAmount / 100,
-        row.reviewed ? "Reviewed" : row.issue,
+        row.statusLabel ?? (row.reviewed ? "Reviewed" : row.issue),
       ]),
     ]);
+  const invoicePaging = usePagination(invoices);
+  const billPaging = usePagination(state.bills);
+  const payrollPaging = usePagination(state.workers);
   return (
     <section className="page m-0 max-w-none space-y-6">
       <PageHeader
@@ -144,19 +169,34 @@ export function AccountingWorkspace() {
         description="From delivered care to reconciled income. Keep every review in view."
       >
         <AssistantButton section="finance" />
-        <button className="primary-button" onClick={() => setEdit("new")}>
+        <button
+          className="primary-button disabled:opacity-50"
+          disabled={isLive}
+          title={isLive ? notSaved : undefined}
+          onClick={() => setEdit("new")}
+        >
           <Plus size={16} />
           Create invoice
         </button>
       </PageHeader>
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-200 bg-brand-50 px-5 py-3 text-xs text-brand-800">
-        <span>
-          Demo workspace · Fictional people and amounts · Changes saved in this
-          browser
-        </span>
-        <span>Bank, payroll, ATO and registry connections: not connected</span>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {isLive ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-white px-5 py-3 text-xs text-muted">
+          <span>
+            Invoices and payroll from your workspace records · View only:
+            creating, approving and reviewing are not yet saved to the server
+          </span>
+          <span>Bank, ATO and registry connections: not connected</span>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#dfe4e1] bg-[#f4f6f5] px-5 py-3 text-xs text-ink">
+          <span>
+            Demo workspace · Fictional people and amounts · Changes saved in
+            this browser
+          </span>
+          <span>Bank, payroll, ATO and registry connections: not connected</span>
+        </div>
+      )}
+      <div className="summary-grid">
         <Stat
           label="Accounts receivable"
           value={money(outstanding)}
@@ -172,14 +212,22 @@ export function AccountingWorkspace() {
           detail="Review evidence before approval"
         />
         <Stat
-          label="Sample gross payroll"
+          label={isLive ? "Gross payroll" : "Sample gross payroll"}
           value={money(payroll)}
-          detail={`${state.workers.length} people · ${payrollIssues.length} reviews pending`}
+          detail={
+            isLive && !state.workers.length
+              ? "No pay run recorded yet"
+              : `${state.workers.length} people · ${payrollIssues.length} reviews pending`
+          }
         />
         <Stat
           label="Supplier bills"
           value={money(state.bills.reduce((sum, row) => sum + row.amount, 0))}
-          detail={`${state.bills.filter((row) => !row.approved).length} awaiting approval`}
+          detail={
+            isLive
+              ? "No bills recorded yet"
+              : `${state.bills.filter((row) => !row.approved).length} awaiting approval`
+          }
         />
       </div>
       <nav className="workspace-tabs" aria-label="Accounting sections">
@@ -200,7 +248,7 @@ export function AccountingWorkspace() {
       {notice && (
         <div
           role="status"
-          className="rounded-xl border border-brand-200 bg-white p-4 text-sm"
+          className="rounded-xl border border-[#dfe4e1] bg-white p-4 text-sm"
         >
           {notice}
         </div>
@@ -226,7 +274,9 @@ export function AccountingWorkspace() {
                 },
                 {
                   title: "Unmatched bank entries",
-                  copy: `${bankTransactions.length - Object.keys(state.matches).length} sample transactions · review remittances`,
+                  copy: isLive
+                    ? "No bank feed connected yet"
+                    : `${transactions.length - Object.keys(state.matches).length} sample transactions · review remittances`,
                   target: "Bank matching" as Tab,
                 },
                 {
@@ -253,8 +303,12 @@ export function AccountingWorkspace() {
               ))}
             </Panel>
             <Panel
-              title="Cash position in this demo"
-              description="Based on the displayed invoices and supplier bills."
+              title={isLive ? "Cash position" : "Cash position in this demo"}
+              description={
+                isLive
+                  ? "Based on recorded invoices. Supplier bills are not stored yet."
+                  : "Based on the displayed invoices and supplier bills."
+              }
             >
               <div className="grid gap-5 p-5 sm:grid-cols-3">
                 <div>
@@ -300,7 +354,11 @@ export function AccountingWorkspace() {
       {tab === "Invoices & claims" && (
         <Panel
           title="Invoices & claim preparation"
-          description="Approval prepares a demo invoice. No invoice is emailed and no NDIS claim is submitted."
+          description={
+            isLive
+              ? "Recorded invoices for this workspace. Approval here is not yet saved to the server; no invoice is emailed and no NDIS claim is submitted."
+              : "Approval prepares a demo invoice. No invoice is emailed and no NDIS claim is submitted."
+          }
           action={
             <button className="secondary-button" onClick={exportInvoices}>
               <Download size={15} />
@@ -349,11 +407,11 @@ export function AccountingWorkspace() {
                 </tr>
               </thead>
               <tbody>
-                {invoices.map((row) => (
+                {invoicePaging.pageItems.map((row) => (
                   <tr key={row.id} className="border-t border-line">
                     <td className={cell}>
                       <button
-                        className="text-left hover:text-brand-700"
+                        className="text-left hover:text-ink"
                         onClick={() => setEdit(row)}
                       >
                         <span className="block font-medium">
@@ -366,8 +424,15 @@ export function AccountingWorkspace() {
                     </td>
                     <td className={cell}>{row.payer}</td>
                     <td className={cell}>
-                      {row.due}
-                      {row.status === "Approved" && row.due < today && (
+                      {row.due || (
+                        <span className="text-muted">Not recorded</span>
+                      )}
+                      {!row.due && row.period && (
+                        <span className="mt-1 block text-xs text-muted">
+                          Service {row.period}
+                        </span>
+                      )}
+                      {row.status === "Approved" && !!row.due && row.due < today && (
                         <span className="mt-1 block text-xs text-warning">
                           Overdue
                         </span>
@@ -376,20 +441,25 @@ export function AccountingWorkspace() {
                     <td className={cell}>
                       {money(total(row))}
                       <span className="mt-1 block text-xs text-muted">
-                        {row.gst
-                          ? "Includes GST"
-                          : "GST-free · review conditions"}
+                        {isLive
+                          ? "Recorded total"
+                          : row.gst
+                            ? "Includes GST"
+                            : "GST-free · review conditions"}
                       </span>
                     </td>
                     <td className={cell}>
                       <Badge warn={!row.evidence}>
-                        {!row.evidence ? "Evidence missing" : row.status}
+                        {!row.evidence
+                          ? "Evidence missing"
+                          : (row.statusLabel ?? row.status)}
                       </Badge>
                     </td>
                     <td className={cell}>
                       {row.status === "Draft" ? (
                         <button
-                          disabled={!row.evidence}
+                          disabled={!row.evidence || isLive}
+                          title={isLive ? notSaved : undefined}
                           className="secondary-button disabled:opacity-40"
                           onClick={() =>
                             act(`Approved ${row.id} (demo)`, (current) => ({
@@ -404,6 +474,10 @@ export function AccountingWorkspace() {
                         >
                           Approve
                         </button>
+                      ) : row.status === "Approved" && isLive ? (
+                        <span className="text-xs text-muted">
+                          Awaiting payment
+                        </span>
                       ) : row.status === "Approved" ? (
                         <button
                           className="secondary-button"
@@ -419,9 +493,12 @@ export function AccountingWorkspace() {
                 ))}
               </tbody>
             </table>
+            <Pagination {...invoicePaging.pagination} label="invoices" />
             {!invoices.length && (
               <p className="p-8 text-center text-sm text-muted">
-                No invoices match these filters.
+                {isLive && !state.invoices.length
+                  ? "No invoices recorded yet."
+                  : "No invoices match these filters."}
               </p>
             )}
           </div>
@@ -434,7 +511,9 @@ export function AccountingWorkspace() {
           description="Receipt evidence is required before approval. Payment connections are not enabled."
           action={
             <button
-              className="secondary-button"
+              className="secondary-button disabled:opacity-50"
+              disabled={isLive}
+              title={isLive ? notSaved : undefined}
               onClick={() => setNewBill(true)}
             >
               <Plus size={15} />
@@ -456,7 +535,7 @@ export function AccountingWorkspace() {
                 </tr>
               </thead>
               <tbody>
-                {state.bills.map((row) => (
+                {billPaging.pageItems.map((row) => (
                   <tr key={row.id} className="border-t border-line">
                     <td className={cell}>
                       {row.supplier}
@@ -493,6 +572,14 @@ export function AccountingWorkspace() {
                 ))}
               </tbody>
             </table>
+            <Pagination {...billPaging.pagination} label="bills" />
+            {!state.bills.length && (
+              <p className="p-8 text-center text-sm text-muted">
+                No bills recorded yet.
+                {isLive &&
+                  " Supplier bills and reimbursements are not stored on the server yet."}
+              </p>
+            )}
           </div>
         </Panel>
       )}
@@ -500,8 +587,20 @@ export function AccountingWorkspace() {
       {tab === "Payroll" && (
         <div className="space-y-5">
           <Panel
-            title="Fortnightly pay run · 14–27 September 2026"
-            description="Sample amounts only. Award interpretation, PAYG, super and leave must be calculated by your connected payroll provider."
+            title={
+              !isLive
+                ? "Fortnightly pay run · 14–27 September 2026"
+                : payPeriod
+                  ? `Pay run · ${payPeriod.periodStart} – ${payPeriod.periodEnd}`
+                  : "Pay run"
+            }
+            description={
+              !isLive
+                ? "Sample amounts only. Award interpretation, PAYG, super and leave must be calculated by your connected payroll provider."
+                : payPeriod
+                  ? `Payment date ${payPeriod.paymentDate} · Status: ${payPeriod.status}. Amounts as recorded for this pay period.`
+                  : "No pay period recorded yet."
+            }
             action={
               <button className="secondary-button" onClick={exportPayroll}>
                 <Download size={15} />
@@ -512,9 +611,12 @@ export function AccountingWorkspace() {
             <div className="grid gap-4 border-b border-line p-5 sm:grid-cols-4">
               {[
                 ["Gross", payroll],
-                ["Sample PAYG", taxWithheld],
-                ["Net pay", payroll - taxWithheld],
-                ["Sample super", superTotal],
+                [isLive ? "PAYG withheld" : "Sample PAYG", taxWithheld],
+                [
+                  "Net pay",
+                  state.workers.reduce((sum, row) => sum + net(row), 0),
+                ],
+                [isLive ? "Super" : "Sample super", superTotal],
               ].map(([label, value]) => (
                 <div key={label}>
                   <p className="text-xs text-muted">{label}</p>
@@ -531,7 +633,7 @@ export function AccountingWorkspace() {
                       "Hours",
                       "Gross",
                       "Net",
-                      "Sample super",
+                      isLive ? "Super" : "Sample super",
                       "Review",
                     ].map((item) => (
                       <th key={item} className={head}>
@@ -541,14 +643,14 @@ export function AccountingWorkspace() {
                   </tr>
                 </thead>
                 <tbody>
-                  {state.workers.map((row) => (
+                  {payrollPaging.pageItems.map((row) => (
                     <tr key={row.id} className="border-t border-line">
                       <td className={cell}>
                         <button
                           className="flex items-center gap-3 text-left"
                           onClick={() => setWorker(row)}
                         >
-                          <span className="grid size-10 place-items-center rounded-full bg-brand-50 text-xs text-brand-800">
+                          <span className="grid size-10 place-items-center rounded-full bg-[#f4f6f5] text-xs text-ink">
                             {row.name
                               .split(" ")
                               .map((name) => name[0])
@@ -565,13 +667,14 @@ export function AccountingWorkspace() {
                       <td className={cell}>{row.hours}</td>
                       <td className={cell}>{money(gross(row))}</td>
                       <td className={cell}>
-                        {money(gross(row) - row.withholding)}
+                        {money(net(row))}
                       </td>
                       <td className={cell}>{money(row.superAmount)}</td>
                       <td className={cell}>
                         <button onClick={() => setWorker(row)}>
                           <Badge warn={!row.reviewed}>
-                            {row.reviewed ? "Reviewed" : "Needs review"}
+                            {row.statusLabel ??
+                              (row.reviewed ? "Reviewed" : "Needs review")}
                           </Badge>
                         </button>
                       </td>
@@ -579,17 +682,31 @@ export function AccountingWorkspace() {
                   ))}
                 </tbody>
               </table>
+              <Pagination {...payrollPaging.pagination} label="payroll lines" />
+              {!state.workers.length && (
+                <p className="p-8 text-center text-sm text-muted">
+                  No payroll lines recorded yet.
+                </p>
+              )}
             </div>
             <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-line p-5">
               <p className="text-xs text-muted">
                 {payrollIssues.length
                   ? `${payrollIssues.length} reviews block approval.`
-                  : "All sample worker records reviewed."}{" "}
+                  : isLive
+                    ? state.workers.length
+                      ? "All payroll lines reviewed."
+                      : "No payroll lines to review."
+                    : "All sample worker records reviewed."}{" "}
                 STP: not connected · No payments sent.
+                {isLive && ` ${notSaved}.`}
               </p>
               <button
-                className="primary-button"
-                disabled={payrollIssues.length > 0 || state.payApproved}
+                className="primary-button disabled:opacity-50"
+                title={isLive ? notSaved : undefined}
+                disabled={
+                  isLive || payrollIssues.length > 0 || state.payApproved
+                }
                 onClick={() =>
                   act(
                     "Approved demo payroll review — no payment or lodgement",
@@ -597,7 +714,13 @@ export function AccountingWorkspace() {
                   )
                 }
               >
-                {state.payApproved ? "Demo run approved" : "Approve demo run"}
+                {isLive
+                  ? state.payApproved
+                    ? "Pay run approved"
+                    : "Approve pay run"
+                  : state.payApproved
+                    ? "Demo run approved"
+                    : "Approve demo run"}
               </button>
             </footer>
           </Panel>
@@ -612,7 +735,7 @@ export function AccountingWorkspace() {
                 "STP submission and super payment receipt",
               ].map((text) => (
                 <div key={text} className="rounded-xl border border-line p-4">
-                  <Wallet className="mb-3 text-brand-700" size={20} />
+                  <Wallet className="mb-3 text-ink" size={20} />
                   <p className="text-sm leading-6">{text}</p>
                 </div>
               ))}
@@ -624,10 +747,20 @@ export function AccountingWorkspace() {
       {tab === "Bank matching" && (
         <Panel
           title="Bank reconciliation"
-          description="Sample bank statement. Match approved invoices by exact outstanding amount; unmatched entries stay open."
+          description={
+            isLive
+              ? "Match approved invoices to bank entries by exact outstanding amount."
+              : "Sample bank statement. Match approved invoices by exact outstanding amount; unmatched entries stay open."
+          }
         >
+          {!transactions.length && (
+            <p className="p-8 text-center text-sm text-muted">
+              No bank transactions yet. Connect a bank feed to match receipts
+              against invoices.
+            </p>
+          )}
           <div className="divide-y divide-line">
-            {bankTransactions.map((transaction) => (
+            {transactions.map((transaction) => (
               <div
                 key={transaction.id}
                 className="flex flex-wrap items-center justify-between gap-4 p-5"
@@ -706,12 +839,20 @@ export function AccountingWorkspace() {
                     .filter((row) => row.status !== "Draft")
                     .reduce((sum, row) => sum + tax(row), 0),
                 )}
-                detail="GST-coded invoices in this demo"
+                detail={
+                  isLive
+                    ? "GST split is not included in recorded invoice totals yet"
+                    : "GST-coded invoices in this demo"
+                }
               />
               <Stat
-                label="Sample payroll withholding"
+                label={isLive ? "Payroll withholding" : "Sample payroll withholding"}
                 value={money(taxWithheld)}
-                detail="Illustrative amounts, not tax-table calculations"
+                detail={
+                  isLive
+                    ? "PAYG recorded on the current pay run"
+                    : "Illustrative amounts, not tax-table calculations"
+                }
               />
             </div>
             <div className="divide-y divide-line">
@@ -729,6 +870,8 @@ export function AccountingWorkspace() {
                 >
                   <input
                     type="checkbox"
+                    disabled={isLive}
+                    title={isLive ? notSaved : undefined}
                     checked={state.reviews.includes(item)}
                     onChange={(event) =>
                       act(
@@ -756,7 +899,7 @@ export function AccountingWorkspace() {
                 .filter((item) => ["gst", "stp", "schads"].includes(item.id))
                 .map((item) => (
                   <div key={item.id}>
-                    <p className="text-xs text-brand-700">{item.agency}</p>
+                    <p className="text-xs text-ink">{item.agency}</p>
                     <h3 className="mt-2 text-sm font-medium">{item.title}</h3>
                     <p className="mt-2 text-xs leading-6 text-muted">
                       {item.summary}
@@ -765,7 +908,7 @@ export function AccountingWorkspace() {
                       href={item.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="mt-2 inline-flex min-h-10 items-center gap-1 text-xs text-brand-800 underline"
+                      className="mt-2 inline-flex min-h-10 items-center gap-1 text-xs text-ink underline"
                     >
                       Read official guidance
                       <ArrowUpRight size={14} />
@@ -825,8 +968,9 @@ export function AccountingWorkspace() {
               </label>
               <button
                 type="button"
-                disabled={!registryNote.trim()}
-                className="secondary-button"
+                disabled={isLive || !registryNote.trim()}
+                title={isLive ? notSaved : undefined}
+                className="secondary-button disabled:opacity-50"
                 onClick={() => {
                   act(
                     `Manual registry review — ${abn || "entity not specified"}: ${registryNote}`,
@@ -875,7 +1019,7 @@ export function AccountingWorkspace() {
                     {description}
                   </p>
                   <a
-                    className="text-xs text-brand-800 underline"
+                    className="text-xs text-ink underline"
                     href={url}
                     target="_blank"
                     rel="noreferrer"
@@ -899,14 +1043,16 @@ export function AccountingWorkspace() {
             },
             {
               title: "Payroll review pack",
-              description: "People, hours, sample deductions and exceptions.",
+              description: isLive
+                ? "People, hours, deductions and review status."
+                : "People, hours, sample deductions and exceptions.",
               action: exportPayroll,
             },
             {
               title: "Activity export",
               description: "Local actions and timestamps for review.",
               action: () =>
-                csvDownload("demo-finance-activity.csv", [
+                csvDownload(`${filePrefix}finance-activity.csv`, [
                   ["Time", "Action"],
                   ...state.audit.map((row) => [row.at, row.action]),
                 ]),
@@ -930,7 +1076,11 @@ export function AccountingWorkspace() {
       {tab === "Activity" && (
         <Panel
           title="Activity log"
-          description="Local demo history. This is not an immutable production audit trail."
+          description={
+            isLive
+              ? "Finance activity is recorded in the server audit log, which is not shown here yet."
+              : "Local demo history. This is not an immutable production audit trail."
+          }
         >
           {state.audit.length ? (
             <ol className="divide-y divide-line">
@@ -945,7 +1095,9 @@ export function AccountingWorkspace() {
             </ol>
           ) : (
             <p className="p-8 text-sm text-muted">
-              Create an invoice or review a record to see its activity here.
+              {isLive
+                ? "No activity to show yet."
+                : "Create an invoice or review a record to see its activity here."}
             </p>
           )}
         </Panel>
@@ -953,6 +1105,7 @@ export function AccountingWorkspace() {
 
       {edit && (
         <InvoiceEditor
+          readOnly={isLive}
           invoice={edit === "new" ? undefined : edit}
           onClose={() => setEdit(null)}
           onSave={(invoice) => {
@@ -978,19 +1131,37 @@ export function AccountingWorkspace() {
           onClose={() => setWorker(null)}
         >
           <div className="space-y-5">
-            <Badge>Sample payslip preview · not issued</Badge>
+            <Badge>
+              {isLive
+                ? `Recorded pay line · ${worker.statusLabel ?? "not issued"}`
+                : "Sample payslip preview · not issued"}
+            </Badge>
             <p className="text-sm text-muted">{worker.role}</p>
             <dl className="grid grid-cols-2 gap-4 text-sm">
-              {[
-                ["Ordinary hours", worker.hours],
-                ["Illustrative hourly rate", money(worker.rate)],
-                ["Allowances", money(worker.allowances)],
-                ["Gross pay", money(gross(worker))],
-                ["Sample PAYG", money(worker.withholding)],
-                ["Net pay", money(gross(worker) - worker.withholding)],
-                ["Sample super", money(worker.superAmount)],
-                ["Sample leave balance", `${worker.leave} hours`],
-              ].map(([label, value]) => (
+              {(isLive
+                ? [
+                    ["Ordinary hours", worker.hours],
+                    ["Overtime hours", worker.overtimeHours ?? 0],
+                    ["Penalty hours", worker.penaltyHours ?? 0],
+                    ["Allowances", money(worker.allowances)],
+                    ["Gross pay", money(gross(worker))],
+                    ["PAYG withheld", money(worker.withholding)],
+                    ["Deductions", money(worker.deductions ?? 0)],
+                    ["Net pay", money(net(worker))],
+                    ["Superannuation", money(worker.superAmount)],
+                    ["Leave hours", `${worker.leave} hours`],
+                  ]
+                : [
+                    ["Ordinary hours", worker.hours],
+                    ["Illustrative hourly rate", money(worker.rate)],
+                    ["Allowances", money(worker.allowances)],
+                    ["Gross pay", money(gross(worker))],
+                    ["Sample PAYG", money(worker.withholding)],
+                    ["Net pay", money(net(worker))],
+                    ["Sample super", money(worker.superAmount)],
+                    ["Sample leave balance", `${worker.leave} hours`],
+                  ]
+              ).map(([label, value]) => (
                 <div key={label}>
                   <dt className="text-xs text-muted">{label}</dt>
                   <dd className="mt-1">{value}</dd>
@@ -1003,12 +1174,14 @@ export function AccountingWorkspace() {
               </p>
             )}
             <p className="text-xs leading-6 text-muted">
-              Demo review only. No tax-table or award calculation is performed.
-              Finalise payroll in your connected provider before paying workers.
+              {isLive
+                ? `Amounts as recorded for this pay period. Finalise payroll in your connected provider before paying workers. ${notSaved}.`
+                : "Demo review only. No tax-table or award calculation is performed. Finalise payroll in your connected provider before paying workers."}
             </p>
             <button
-              className="primary-button"
-              disabled={worker.reviewed}
+              className="primary-button disabled:opacity-50"
+              title={isLive ? notSaved : undefined}
+              disabled={isLive || worker.reviewed}
               onClick={() => {
                 act(
                   `Reviewed payroll exception for ${worker.name}`,
@@ -1025,7 +1198,9 @@ export function AccountingWorkspace() {
             >
               {worker.reviewed
                 ? "Already reviewed"
-                : "Mark demo review complete"}
+                : isLive
+                  ? "Mark review complete"
+                  : "Mark demo review complete"}
             </button>
           </div>
         </Modal>
@@ -1116,15 +1291,17 @@ function InvoiceEditor({
   invoice,
   onClose,
   onSave,
+  readOnly = false,
 }: {
   invoice?: Invoice;
   onClose: () => void;
   onSave: (invoice: Invoice) => void;
+  readOnly?: boolean;
 }) {
   const [quantity, setQuantity] = useState(invoice?.quantity ?? 1);
   const [rate, setRate] = useState((invoice?.rate ?? 7000) / 100);
   const [gst, setGst] = useState(invoice?.gst ?? false);
-  const locked = !!invoice && invoice.status !== "Draft";
+  const locked = readOnly || (!!invoice && invoice.status !== "Draft");
   const amount = Math.round(quantity * Math.round(rate * 100));
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -1147,7 +1324,11 @@ function InvoiceEditor({
   };
   return (
     <Modal
-      title={invoice ? `${invoice.id} · ${invoice.status}` : "Create invoice"}
+      title={
+        invoice
+          ? `${invoice.id} · ${invoice.statusLabel ?? invoice.status}`
+          : "Create invoice"
+      }
       onClose={onClose}
     >
       <form className="space-y-5" onSubmit={submit}>
@@ -1256,7 +1437,7 @@ function InvoiceEditor({
               defaultChecked={invoice?.evidence}
             />
             Service agreement, delivery evidence, price and tax treatment
-            reviewed (demo)
+            reviewed{readOnly ? "" : " (demo)"}
           </label>
         </fieldset>
         <div className="flex flex-wrap justify-between gap-3 rounded-xl bg-canvas p-4 text-sm">
@@ -1267,8 +1448,9 @@ function InvoiceEditor({
           </strong>
         </div>
         <p className="text-xs leading-5 text-muted">
-          Rates are illustrative, not an NDIS price lookup. Approved and paid
-          invoices are locked. No email, payment or claim submission occurs.
+          {readOnly
+            ? "Recorded invoice from your workspace, shown as a single line at its recorded total. Editing is not yet saved to the server."
+            : "Rates are illustrative, not an NDIS price lookup. Approved and paid invoices are locked. No email, payment or claim submission occurs."}
         </p>
         <div className="flex justify-end gap-3">
           <button type="button" className="secondary-button" onClick={onClose}>

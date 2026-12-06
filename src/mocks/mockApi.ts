@@ -1,7 +1,7 @@
 import type { Candidate, CandidateStage, DashboardData, FinanceSnapshot, Job, Principal, XeroConnection } from "../types";
 
 const STORAGE_KEY = "provider-ai-mock-v1";
-export const DEMO_CREDENTIALS = { email: "demo@provider.ai", password: "Provider123!" } as const;
+export const DEMO_CREDENTIALS = { email: "demo@vivaworkbench.com", password: "Provider123!" } as const;
 
 interface MockEmployee { id: string; candidateId: string; firstName: string; lastName: string; email: string; jobTitle: string; status: "onboarding"; createdAt: string; }
 interface MockState { session: boolean; principal: Principal; password: string; jobs: Job[]; candidates: Candidate[]; employees: MockEmployee[]; }
@@ -33,7 +33,7 @@ function write(state: MockState) { localStorage.setItem(STORAGE_KEY, JSON.string
 const delay = async <T>(value: T, milliseconds = 180) => new Promise<T>((resolve) => window.setTimeout(() => resolve(value), milliseconds));
 const fail = (message: string) => Promise.reject(new Error(message));
 
-const dashboard: DashboardData = {
+const dashboard: DashboardData = { pulse: { confirmed: 22, needsAction: 2, coverage: 92, total: 24 }, week: [24, 21, 19, 22, 18, 9, 6].map((total, index) => ({ date: new Date(Date.now() + index * 86_400_000).toISOString().slice(0, 10), total, open: [2, 1, 0, 2, 1, 0, 1][index] })),
   greeting: "Good morning, Olivia", summary: "Your services are running smoothly. Two items need your attention.",
   widgets: [
     { id: "today-shifts", title: "Today's shifts", value: "24", detail: "22 confirmed · 2 open", trend: "+8%", tone: "indigo" },

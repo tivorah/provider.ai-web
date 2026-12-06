@@ -3,13 +3,64 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f3f3ef" />
-    <meta name="description" content="Provider.ai brings participants, staff, rostering, compliance and billing into one workspace for small and medium Australian NDIS providers." />
-    <link rel="icon" type="image/png" href="/brand/provider-ai-mark.png" />
-    <title>Provider.ai — Your NDIS business, together</title>
+    <meta name="theme-color" content="#f6f8f7" />
+    <meta name="description" content="VivaWorkbench brings participants, staff, rostering, compliance and billing into one workspace for small and medium Australian NDIS providers." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" href="/brand/vivaworkbench-mark.png" />
+    <link rel="apple-touch-icon" href="/brand/vivaworkbench-mark.png" />
+    <meta name="application-name" content="VWB" />
+    <meta name="apple-mobile-web-app-title" content="VWB" />
+    <link rel="preload" href="/brand/vivaworkbench-mark-black-256.png" as="image" />
+    <script>
+      // Decide the first paint before the app loads: sign-in page, public site, or the workspace (only if signed in last time).
+      (function () { try { var route = location.hash.replace(/^#\/?/, "").split("?")[0]; if (localStorage.getItem("provider-ai-theme") === "dark" && localStorage.getItem("provider-ai-signed-in") === "1" && route !== "auth" && route.indexOf("careers") !== 0 && route !== "jobs") document.documentElement.setAttribute("data-theme", "dark"); var accent = localStorage.getItem("provider-ai-accent"); if (accent && /^(blue|orange|teal|green|violet|rose|gold|slate)$/.test(accent) && localStorage.getItem("provider-ai-signed-in") === "1" && route !== "auth" && route.indexOf("careers") !== 0 && route !== "jobs") document.documentElement.setAttribute("data-accent", accent); } catch (e) {} var boot = "public"; try { if (localStorage.getItem("provider-ai-signed-in") === "1") boot = "app"; else if (location.hash.replace(/^#\/?/, "").split("?")[0] === "auth") boot = "auth"; } catch (e) {} document.documentElement.setAttribute("data-boot", boot); })();
+    </script>
+    <style>
+      /* Pre-JS placeholders; React replaces #root's contents on first render. */
+      body { margin: 0; background: #f6f8f7; }
+      html[data-theme="dark"] { filter: invert(.92) hue-rotate(180deg); background: #fff; }
+      .pre { display: none; min-height: 100vh; font-family: "DM Sans", ui-sans-serif, system-ui, sans-serif; }
+      .s { border-radius: 6px; background-color: #e6ebe8; background-image: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.7), rgba(255,255,255,0)); background-repeat: no-repeat; background-size: 200% 100%; animation: pre-shimmer 1.4s ease-in-out infinite; }
+      @keyframes pre-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+      @media (prefers-reduced-motion: reduce) { .s { animation: none; } }
+      /* Still placeholder for the sidebar: it never shimmers. */
+      .q { border-radius: 6px; background: #eef2f0; }
+      /* Workspace outline */
+      [data-boot="app"] .pre-app { display: grid; grid-template-columns: 272px 1fr; }
+      .pre-app aside { border-right: 1px solid #e9eeeb; background: #fbfcfb; padding: 22px 15px; display: grid; align-content: start; gap: 12px; }
+      .pre-app header { height: 60px; border-bottom: 1px solid #e9eeeb; background: #fff; display: flex; align-items: center; padding: 0 32px; }
+      .pre-app main > div { padding: 32px 24px; display: grid; gap: 14px; }
+      .pre-app .row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+      .pre-app .card { height: 112px; border-radius: 16px; }
+      /* Sign-in outline */
+      [data-boot="auth"] .pre-auth { display: grid; grid-template-columns: minmax(360px, .62fr) 1fr; gap: 16px; padding: 16px; box-sizing: border-box; }
+      .pre-auth .panel { border-radius: 22px; background: #242a36; }
+      .pre-auth .form { border-radius: 22px; border: 1px solid #e2e7e4; background: #fff; display: grid; place-content: center; gap: 18px; }
+      /* Public outline */
+      [data-boot="public"] .pre-public { display: block; }
+      .pre-public .bar { height: 76px; max-width: 1240px; margin: 0 auto; padding: 0 40px; display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; }
+      /* Same shape and colour as the real hero panel, so nothing shifts or changes colour when the app takes over. */
+      .pre-public .hero { height: calc(100vh - 76px); margin: 0 clamp(8px, 1vw, 20px); border-radius: clamp(22px, 2.6vw, 40px) clamp(22px, 2.6vw, 40px) 0 0; background: #242a36; }
+      @media (max-width: 820px) { [data-boot="app"] .pre-app, [data-boot="auth"] .pre-auth { grid-template-columns: 1fr; } .pre-app aside, .pre-auth .panel { display: none; } .pre-app .row { grid-template-columns: 1fr 1fr; } }
+    </style>
+    <title>VivaWorkbench — Your NDIS business, together</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="pre pre-app" aria-busy="true" aria-label="Loading your workspace">
+        <aside><img src="/brand/vivaworkbench-mark-black-256.png" alt="" width="32" height="32" /><div class="q" style="height:48px;border-radius:8px"></div><div class="q" style="height:12px;width:70%"></div><div class="q" style="height:12px;width:55%"></div><div class="q" style="height:12px;width:62%"></div><div class="q" style="height:12px;width:48%"></div><div class="q" style="height:12px;width:66%"></div></aside>
+        <main><header><div class="s" style="height:36px;width:min(420px,60vw)"></div></header><div><div class="s" style="height:120px;border-radius:22px"></div><div class="row"><div class="s card"></div><div class="s card"></div><div class="s card"></div><div class="s card"></div></div><div class="s" style="height:300px;border-radius:16px"></div></div></main>
+      </div>
+      <div class="pre pre-auth" aria-busy="true" aria-label="Loading sign-in">
+        <div class="panel"></div>
+        <div class="form"><div class="s" style="height:34px;width:220px"></div><div class="s" style="height:14px;width:300px"></div><div class="s" style="height:48px;width:372px;border-radius:8px"></div><div class="s" style="height:48px;width:372px;border-radius:8px"></div><div class="s" style="height:48px;width:372px;border-radius:8px"></div></div>
+      </div>
+      <div class="pre pre-public" aria-busy="true" aria-label="Loading VivaWorkbench">
+        <div class="bar"><img src="/brand/vivaworkbench-mark-black-256.png" alt="" width="32" height="32" /><div style="height:48px;width:196px;border-radius:999px;background:#2d3441"></div></div>
+        <div class="hero"></div>
+      </div>
+    </div>
+    <script>/* Put the outline shimmer on the page clock so the app's own placeholders continue it seamlessly. */ try { document.getAnimations().forEach(function (a) { a.startTime = 0; }); } catch (e) {}</script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <mask id="gap" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256">
+      <rect width="256" height="256" fill="#fff"/>
+      <path d="M190 58 L131 170" fill="none" stroke="#000" stroke-width="50" stroke-linecap="round"/>
+    </mask>
+  </defs>
+  <g fill="none" stroke-linecap="round" stroke-width="34">
+    <path d="M66 58 L125 170" stroke="#111111" mask="url(#gap)"/>
+    <path d="M190 58 L131 170" stroke="#111111"/>
+    <path d="M74 214 L182 214" stroke="#111111" stroke-width="22"/>
+  </g>
+  <circle cx="128" cy="74" r="22" fill="#111111"/>
+</svg>

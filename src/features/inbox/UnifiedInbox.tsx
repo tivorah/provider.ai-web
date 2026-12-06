@@ -98,7 +98,7 @@ export function InboxPage() {
   };
   const refineDraft = () => {
     if (!draftBody.trim()) {
-      setNotice("Write a draft first, then Provider.ai can refine it.");
+      setNotice("Write a draft first, then VivaWorkbench can refine it.");
       window.setTimeout(() => setNotice(""), 2200);
       return;
     }
@@ -135,7 +135,7 @@ export function InboxPage() {
     <section className="page module-page unified-inbox-page w-full max-w-none px-[clamp(16px,2vw,30px)] pb-8 pt-7 text-[13px]">
       <div className="mb-6 flex items-end justify-between gap-6 max-[640px]:items-start max-[640px]:flex-col">
         <div>
-          <div className="mb-2 flex items-center gap-2 text-[11px] font-medium tracking-[.09em] text-[#667085] uppercase">
+          <div className="mb-2 flex items-center gap-2 text-[11px] font-medium tracking-[.09em] text-[#777972] uppercase">
             <span className="size-1.5 rounded-full bg-[#22a06b]" />
             Communications
           </div>
@@ -147,7 +147,7 @@ export function InboxPage() {
           </p>
         </div>
         <div className="heading-actions max-[570px]:[width:100%] max-[570px]:[&_button]:[flex:1] max-[570px]:[&_button]:[justify-content:center]">
-          <span className="mr-1 hidden items-center gap-2 text-[11px] text-[#667085] xl:flex">
+          <span className="mr-1 hidden items-center gap-2 text-[11px] text-[#777972] xl:flex">
             <i className="size-2 rounded-full bg-[#22a06b]" />
             {accounts.length} mailboxes connected
           </span>
@@ -170,14 +170,14 @@ export function InboxPage() {
           </button>
         </div>
       </div>
-      <div className="relative mb-3 flex items-center justify-between rounded-[9px] border border-[#e1e5ea] bg-white px-2.5 py-2 shadow-[0_1px_2px_rgba(16,24,40,.025)]">
+      <div className="relative mb-3 flex items-center justify-between rounded-[9px] border border-[#e6e6e5] bg-white px-2.5 py-2 shadow-[0_1px_2px_rgba(16,24,40,.025)]">
         <button
           type="button"
           title="Select connected mailbox"
           aria-label="Select connected mailbox"
           aria-expanded={mailboxPicker}
           onClick={() => setMailboxPicker((open) => !open)}
-          className="flex items-center gap-2 rounded-[7px] border-0 bg-[#f5f7f9] px-3 py-2 text-[12px] font-medium text-[#344054] hover:bg-[#eef2f6]"
+          className="flex items-center gap-2 rounded-[7px] border-0 bg-[#f7f7f7] px-3 py-2 text-[12px] font-medium text-[#464840] hover:bg-[#f9f2eb]"
         >
           <Mail size={16} />
           {account === "all"
@@ -188,7 +188,7 @@ export function InboxPage() {
         <button
           title="Sync connected mailboxes"
           aria-label="Sync connected mailboxes"
-          className="grid size-8 place-items-center rounded-[7px] border-0 bg-transparent text-[#1d4ed8] hover:bg-[#eff6ff]"
+          className="grid size-8 place-items-center rounded-[7px] border-0 bg-transparent text-brand-600 hover:bg-[#f2fcf9]"
           onClick={() => {
             setNotice("All mailboxes are up to date.");
             window.setTimeout(() => setNotice(""), 2200);
@@ -199,7 +199,7 @@ export function InboxPage() {
         {mailboxPicker && !compose && (
           <div className="absolute left-0 top-[calc(100%+6px)] z-30 w-[320px] rounded-xl border border-line bg-white p-2 shadow-[0_16px_45px_rgba(32,29,55,.16)]">
             <button
-              className={`flex w-full items-center gap-3 rounded-lg border-0 px-3 py-2.5 text-left text-[12px] ${account === "all" ? "bg-brand-50 text-brand-700" : "bg-white hover:bg-[#f5f8fc]"}`}
+              className={`flex w-full items-center gap-3 rounded-lg border-0 px-3 py-2.5 text-left text-[12px] ${account === "all" ? "bg-[#f4f6f5] text-ink" : "bg-white hover:bg-[#f5fcfa]"}`}
               onClick={() => {
                 setAccount("all");
                 setMailboxPicker(false);
@@ -218,7 +218,7 @@ export function InboxPage() {
             {accounts.map((item) => (
               <button
                 key={item.id}
-                className={`mt-1 flex w-full items-center gap-3 rounded-lg border-0 px-3 py-2.5 text-left text-[12px] ${account === item.id ? "bg-brand-50 text-brand-700" : "bg-white hover:bg-[#f5f8fc]"}`}
+                className={`mt-1 flex w-full items-center gap-3 rounded-lg border-0 px-3 py-2.5 text-left text-[12px] ${account === item.id ? "bg-[#f4f6f5] text-ink" : "bg-white hover:bg-[#f5fcfa]"}`}
                 onClick={() => {
                   setAccount(item.id);
                   setMailboxPicker(false);
@@ -375,7 +375,7 @@ export function InboxPage() {
           className="unified-mail-shell mail-detail-screen"
         >
           <>
-            <section className="mail-list [border-right:1px_solid_var(--border)] [overflow-y:auto] [&>header]:[height:56px] [&>header]:[padding:0_12px] [&>header]:[border-bottom:1px_solid_var(--border)] [&>header]:[display:flex] [&>header]:[align-items:center] [&>header]:[gap:7px] [&>header]:[position:sticky] [&>header]:[top:0] [&>header]:[z-index:2] [&>header]:[background:white] [&>header_label]:[height:38px] [&>header_label]:[flex:1] [&>header_label]:[padding:0_10px] [&>header_label]:[border:1px_solid_var(--border)] [&>header_label]:[border-radius:9px] [&>header_label]:[display:flex] [&>header_label]:[align-items:center] [&>header_label]:[gap:7px] [&>header_svg]:[width:16px] [&>header_svg]:[color:#9292a1] [&>header_input]:[min-width:0] [&>header_input]:[flex:1] [&>header_input]:[border:0] [&>header_input]:[outline:0] [&>header_input]:[font-size:12px] [&>header>button]:[border:0] [&>header>button]:[background:transparent] max-[1150px]:[min-width:0] max-[850px]:[height:430px] min-w-0">
+            <section className="mail-list [border-right:1px_solid_var(--border)] [overflow-y:auto] [&>header]:[height:56px] [&>header]:[padding:0_12px] [&>header]:[border-bottom:1px_solid_var(--border)] [&>header]:[display:flex] [&>header]:[align-items:center] [&>header]:[gap:7px] [&>header]:[position:sticky] [&>header]:[top:0] [&>header]:[z-index:2] [&>header]:[background:white] [&>header_label]:[height:38px] [&>header_label]:[flex:1] [&>header_label]:[padding:0_10px] [&>header_label]:[border:1px_solid_var(--border)] [&>header_label]:[border-radius:9px] [&>header_label]:[display:flex] [&>header_label]:[align-items:center] [&>header_label]:[gap:7px] [&>header_svg]:[width:16px] [&>header_svg]:[color:#9a9b98] [&>header_input]:[min-width:0] [&>header_input]:[flex:1] [&>header_input]:[border:0] [&>header_input]:[outline:0] [&>header_input]:[font-size:12px] [&>header>button]:[border:0] [&>header>button]:[background:transparent] max-[1150px]:[min-width:0] max-[850px]:[height:430px] min-w-0">
               <header className="flex items-center gap-2 border-b border-line px-5 py-3.5">
                 <label className="flex h-10 flex-1 items-center gap-2 rounded-lg border border-line bg-white px-3">
                   <Search />
@@ -450,7 +450,7 @@ export function InboxPage() {
                     );
                   })
                 ) : (
-                  <div className="mail-empty [min-height:240px] [display:grid] [place-content:center] [justify-items:center] [gap:8px] [color:#72756d] [&_strong]:[color:#555466]">
+                  <div className="mail-empty [min-height:240px] [display:grid] [place-content:center] [justify-items:center] [gap:8px] [color:#6b7483] [&_strong]:[color:#5e5f5b]">
                     <Inbox />
                     <strong>No messages here</strong>
                     <small>Try another mailbox or folder.</small>
@@ -460,12 +460,12 @@ export function InboxPage() {
             </section>
           </>
           {selected && (
-            <article className="mail-reader [min-width:0] [display:flex] [flex-direction:column] [background:white] [&>header]:[height:56px] [&>header]:[padding:0_17px] [&>header]:[border-bottom:1px_solid_var(--border)] [&>header]:[display:flex] [&>header]:[align-items:center] [&>header]:[justify-content:space-between] [&>header>div]:[display:flex] [&>header>div]:[gap:5px] [&>header_button]:[width:34px] [&>header_button]:[height:34px] [&>header_button]:[border:1px_solid_var(--border)] [&>header_button]:[border-radius:8px] [&>header_button]:[background:white] [&>header_button]:[display:grid] [&>header_button]:[place-items:center] [&>header_svg]:[width:16px] max-[1150px]:[min-width:0] max-[850px]:[min-height:620px] mail-reader-full [&_.mail-reader-back]:[width:auto] [&_.mail-reader-back]:[padding:0_12px] [&_.mail-reader-back]:[margin-right:8px] [&_.mail-reader-back]:[border-right:1px_solid_#e2e4ea] [&_.mail-reader-back]:[border-radius:8px] [&_.mail-reader-back]:[display:flex] [&_.mail-reader-back]:[align-items:center] [&_.mail-reader-back]:[gap:7px] [&_.mail-reader-back]:[color:#4a86ca] [&_.mail-reader-back]:[font-size:12px] [&_.mail-reader-back]:[font-weight:750] [min-height:650px] [width:100%] [background:#fff] [&>header]:[height:58px] [&>header]:[padding:0_20px] [&>header]:[border-bottom:1px_solid_#e5e7ed] [&_.mail-reader-back_svg]:[width:17px] [&_.reader-content]:[width:min(920px,calc(100%_-_48px))] [&_.reader-content]:[margin:0_auto] [&_.reader-content]:[padding:30px_0_90px] [&_.reader-content>h2]:[font-size:27px] [&_.reader-content>h2]:[line-height:1.25] [&_.reader-content>h2]:[margin:22px_0] [&_.reader-mailbox_strong]:[font-size:13px] [&_.reader-mailbox_small]:[font-size:11px] [&_.reader-sender_strong]:[font-size:14px] [&_.reader-sender_small]:[font-size:11px] [&_.reader-sender_time]:[font-size:11px] [&_.reader-body]:[font-size:14px] [&_.reader-body]:[line-height:1.75] [&_.reader-body_p]:[font-size:14px] [&_.reader-reply]:[position:sticky] [&_.reader-reply]:[bottom:0] [&_.reader-reply]:[padding:13px_24px] [&_.reader-reply]:[background:rgba(255,255,255,.96)] [&_.reader-reply]:[backdrop-filter:blur(10px)] [&_.reader-reply]:[border-top:1px_solid_#e4e6ed] [&_.reader-reply_button]:[font-size:12px] [&_.reader-reply_span]:[font-size:11px] max-[760px]:[&_.reader-content]:[width:calc(100%_-_30px)] max-[760px]:[&_.reader-content]:[padding-top:20px] max-[760px]:[&_.mail-reader-back_span]:[display:none] min-h-[650px] w-full bg-white">
+            <article className="mail-reader [min-width:0] [display:flex] [flex-direction:column] [background:white] [&>header]:[height:56px] [&>header]:[padding:0_17px] [&>header]:[border-bottom:1px_solid_var(--border)] [&>header]:[display:flex] [&>header]:[align-items:center] [&>header]:[justify-content:space-between] [&>header>div]:[display:flex] [&>header>div]:[gap:5px] [&>header_button]:[width:34px] [&>header_button]:[height:34px] [&>header_button]:[border:1px_solid_var(--border)] [&>header_button]:[border-radius:8px] [&>header_button]:[background:white] [&>header_button]:[display:grid] [&>header_button]:[place-items:center] [&>header_svg]:[width:16px] max-[1150px]:[min-width:0] max-[850px]:[min-height:620px] mail-reader-full [&_.mail-reader-back]:[width:auto] [&_.mail-reader-back]:[padding:0_12px] [&_.mail-reader-back]:[margin-right:8px] [&_.mail-reader-back]:[border-right:1px_solid_#e6e7e5] [&_.mail-reader-back]:[border-radius:8px] [&_.mail-reader-back]:[display:flex] [&_.mail-reader-back]:[align-items:center] [&_.mail-reader-back]:[gap:7px] [&_.mail-reader-back]:[color:var(--color-brand-600)] [&_.mail-reader-back]:[font-size:12px] [&_.mail-reader-back]:[font-weight:750] [min-height:650px] [width:100%] [background:#fff] [&>header]:[height:58px] [&>header]:[padding:0_20px] [&>header]:[border-bottom:1px_solid_#e9eae8] [&_.mail-reader-back_svg]:[width:17px] [&_.reader-content]:[width:min(920px,calc(100%_-_48px))] [&_.reader-content]:[margin:0_auto] [&_.reader-content]:[padding:30px_0_90px] [&_.reader-content>h2]:[font-size:27px] [&_.reader-content>h2]:[line-height:1.25] [&_.reader-content>h2]:[margin:22px_0] [&_.reader-mailbox_strong]:[font-size:13px] [&_.reader-mailbox_small]:[font-size:11px] [&_.reader-sender_strong]:[font-size:14px] [&_.reader-sender_small]:[font-size:11px] [&_.reader-sender_time]:[font-size:11px] [&_.reader-body]:[font-size:14px] [&_.reader-body]:[line-height:1.75] [&_.reader-body_p]:[font-size:14px] [&_.reader-reply]:[position:sticky] [&_.reader-reply]:[bottom:0] [&_.reader-reply]:[padding:13px_24px] [&_.reader-reply]:[background:rgba(255,255,255,.96)] [&_.reader-reply]:[backdrop-filter:blur(10px)] [&_.reader-reply]:[border-top:1px_solid_#e9e9e8] [&_.reader-reply_button]:[font-size:12px] [&_.reader-reply_span]:[font-size:11px] max-[760px]:[&_.reader-content]:[width:calc(100%_-_30px)] max-[760px]:[&_.reader-content]:[padding-top:20px] max-[760px]:[&_.mail-reader-back_span]:[display:none] min-h-[650px] w-full bg-white">
               <>
                 <header className="flex h-14 items-center justify-between border-b border-line px-5">
                   <div>
                     <button
-                      className="mail-reader-back mr-2 inline-flex h-9 items-center gap-2 rounded-lg border-0 border-r border-line bg-transparent px-3 text-xs font-bold text-brand-700"
+                      className="mail-reader-back mr-2 inline-flex h-9 items-center gap-2 rounded-lg border-0 border-r border-line bg-transparent px-3 text-xs font-bold text-ink"
                       title="Back to inbox"
                       onClick={() => setSelectedId("")}
                     >
@@ -513,7 +513,7 @@ export function InboxPage() {
                   </div>
                 </header>
                 <div className="reader-content [padding:24px_28px] [overflow-y:auto] [&>h2]:[margin:24px_0] [&>h2]:[font:700_24px/1.3_var(--font-sans)] mx-auto w-[calc(100%_-_48px)] max-w-[920px] py-8 pb-24">
-                  <div className="reader-mailbox [display:flex] [align-items:center] [gap:8px] [&>span]:[width:28px] [&>span]:[height:28px] [&>span]:[border-radius:7px] [&>span]:[display:grid] [&>span]:[place-items:center] [&>span]:[color:white] [&>span]:[font-weight:800] [&_strong]:[display:block] [&_small]:[display:block] [&_strong]:[font-size:11px] [&_small]:[color:#9292a1] [&_small]:[font-size:11px]">
+                  <div className="reader-mailbox [display:flex] [align-items:center] [gap:8px] [&>span]:[width:28px] [&>span]:[height:28px] [&>span]:[border-radius:7px] [&>span]:[display:grid] [&>span]:[place-items:center] [&>span]:[color:white] [&>span]:[font-weight:800] [&_strong]:[display:block] [&_small]:[display:block] [&_strong]:[font-size:11px] [&_small]:[color:#9a9b98] [&_small]:[font-size:11px]">
                     <span style={{ background: selectedAccount?.colour }}>
                       {selectedAccount?.provider[0]}
                     </span>
@@ -525,8 +525,8 @@ export function InboxPage() {
                   <h2 className="my-5 text-[27px] leading-tight">
                     {selected.subject}
                   </h2>
-                  <div className="reader-sender [display:grid] [grid-template-columns:38px_1fr_auto] [gap:10px] [align-items:center] [&_strong]:[display:block] [&_small]:[display:block] [&_strong]:[font-size:13px] [&_small]:[color:#9292a1] [&_small]:[font-size:11px] [&_time]:[color:#9292a1] [&_time]:[font-size:11px]">
-                    <span className="sender-avatar [width:38px] [height:38px] [border-radius:10px] [display:grid] [place-items:center] [color:#4a86ca] [background:#e7f2ff] [font-size:11px] [font-weight:800]">
+                  <div className="reader-sender [display:grid] [grid-template-columns:38px_1fr_auto] [gap:10px] [align-items:center] [&_strong]:[display:block] [&_small]:[display:block] [&_strong]:[font-size:13px] [&_small]:[color:#9a9b98] [&_small]:[font-size:11px] [&_time]:[color:#9a9b98] [&_time]:[font-size:11px]">
+                    <span className="sender-avatar [width:38px] [height:38px] [border-radius:10px] [display:grid] [place-items:center] [color:var(--color-brand-600)] [background:#ecfaf6] [font-size:11px] [font-weight:800]">
                       {selected.from
                         .split(" ")
                         .map((part) => part[0])
@@ -541,7 +541,7 @@ export function InboxPage() {
                     </div>
                     <time>{selected.time}</time>
                   </div>
-                  <div className="reader-body [padding:23px_0] [color:#555466] [font-size:14px] [line-height:1.75] text-sm leading-7">
+                  <div className="reader-body [padding:23px_0] [color:#5e5f5b] [font-size:14px] [line-height:1.75] text-sm leading-7">
                     <p>Hi team,</p>
                     <p>{selected.body}</p>
                     <p>
@@ -550,7 +550,7 @@ export function InboxPage() {
                       <strong>{selected.from}</strong>
                     </p>
                     {selected.attachment && (
-                      <button className="mail-attachment [width:min(430px,100%)] [padding:11px] [border:1px_solid_var(--border)] [border-radius:10px] [background:#f7f7f4] [display:grid] [grid-template-columns:34px_1fr_20px] [gap:9px] [align-items:center] [text-align:left] [&>svg:first-child]:[padding:7px] [&>svg:first-child]:[border-radius:8px] [&>svg:first-child]:[background:#ffe9ed] [&>svg:first-child]:[color:#b54c61] [&_strong]:[display:block] [&_small]:[display:block] [&_strong]:[font-size:11px] [&_small]:[margin-top:3px] [&_small]:[color:#9292a1] [&_small]:[font-size:11px]">
+                      <button className="mail-attachment [width:min(430px,100%)] [padding:11px] [border:1px_solid_var(--border)] [border-radius:10px] [background:#f5f8f6] [display:grid] [grid-template-columns:34px_1fr_20px] [gap:9px] [align-items:center] [text-align:left] [&>svg:first-child]:[padding:7px] [&>svg:first-child]:[border-radius:8px] [&>svg:first-child]:[background:#ffe9ed] [&>svg:first-child]:[color:#b54c61] [&_strong]:[display:block] [&_small]:[display:block] [&_strong]:[font-size:11px] [&_small]:[margin-top:3px] [&_small]:[color:#9a9b98] [&_small]:[font-size:11px]">
                         <FileText />
                         <span>
                           <strong>{selected.attachment}</strong>
@@ -561,7 +561,7 @@ export function InboxPage() {
                     )}
                   </div>
                 </div>
-                <div className="reader-reply [margin-top:auto] [padding:14px_20px] [border-top:1px_solid_var(--border)] [display:flex] [align-items:center] [gap:7px] [&_button]:[padding:9px_12px] [&_button]:[border:1px_solid_var(--border)] [&_button]:[border-radius:8px] [&_button]:[background:white] [&_button]:[display:flex] [&_button]:[gap:6px] [&_button]:[align-items:center] [&_button]:[font-size:12px] [&_svg]:[width:15px] [&_span]:[margin-left:auto] [&_span]:[color:#9292a1] [&_span]:[font-size:11px] sticky bottom-0 flex items-center gap-2 border-t border-line bg-white/95 px-6 py-3 backdrop-blur-lg">
+                <div className="reader-reply [margin-top:auto] [padding:14px_20px] [border-top:1px_solid_var(--border)] [display:flex] [align-items:center] [gap:7px] [&_button]:[padding:9px_12px] [&_button]:[border:1px_solid_var(--border)] [&_button]:[border-radius:8px] [&_button]:[background:white] [&_button]:[display:flex] [&_button]:[gap:6px] [&_button]:[align-items:center] [&_button]:[font-size:12px] [&_svg]:[width:15px] [&_span]:[margin-left:auto] [&_span]:[color:#9a9b98] [&_span]:[font-size:11px] sticky bottom-0 flex items-center gap-2 border-t border-line bg-white/95 px-6 py-3 backdrop-blur-lg">
                   <button onClick={() => setCompose(true)}>
                     <Reply />
                     Reply
@@ -577,7 +577,7 @@ export function InboxPage() {
         </div>
       )}
       {notice && (
-        <div className="action-toast [position:fixed] [right:28px] [bottom:28px] [z-index:110] [padding:13px_16px] [border-radius:10px] [background:#212a37] [color:white] [display:flex] [align-items:center] [gap:9px] [font-size:11px] [box-shadow:0_15px_45px_rgba(25,22,40,.25)] [&_svg]:[width:17px] [&_svg]:[color:#68d1a9] [&.error]:[background:#9f3045] [&.error_svg]:[color:#ffd7de]">
+        <div className="action-toast [position:fixed] [right:28px] [bottom:28px] [z-index:110] [padding:13px_16px] [border-radius:10px] [background:#2d3441] [color:white] [display:flex] [align-items:center] [gap:9px] [font-size:11px] [box-shadow:0_15px_45px_rgba(25,22,40,.25)] [&_svg]:[width:17px] [&_svg]:[color:#68d1a9] [&.error]:[background:#9f3045] [&.error_svg]:[color:#ffd7de]">
           <Check />
           {notice}
         </div>

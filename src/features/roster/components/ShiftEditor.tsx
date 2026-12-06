@@ -54,7 +54,7 @@ export function ShiftEditor({
   const [selectedDates, setSelectedDates] = useState<string[]>([initialDate]);
   return (
     <div
-      className="modal-backdrop [position:fixed] [inset:0] [z-index:50] [padding:24px] [display:grid] [place-items:center] [background:rgba(28,26,43,.48)] [backdrop-filter:blur(5px)]"
+      className="modal-backdrop app-backdrop [position:fixed] [inset:0] [z-index:50] [padding:24px] [display:grid] [place-items:center]"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -71,10 +71,10 @@ export function ShiftEditor({
               : "Create shift"}
         </h2>
         <p>
-          Set the exact working window and unpaid break. Provider.ai calculates
+          Set the exact working window and unpaid break. VivaWorkbench calculates
           elapsed and payable hours automatically.
         </p>
-        <form className="modal-form [display:grid] [gap:15px] [&_label]:[display:grid] [&_label]:[gap:7px] [&_label]:[color:#555567] [&_label]:[font-size:11px] [&_label]:[font-weight:700] [&_input]:[width:100%] [&_input]:[border:1px_solid_#dddfd7] [&_input]:[border-radius:10px] [&_input]:[padding:11px_12px] [&_input]:[background:white] [&_input]:[color:var(--ink)] [&_input]:[outline:0] [&_input]:[font-size:12px] [&_input]:[font-weight:400] [&_input]:[transition:border_.15s,box-shadow_.15s] [&_select]:[width:100%] [&_select]:[border:1px_solid_#dddfd7] [&_select]:[border-radius:10px] [&_select]:[padding:11px_12px] [&_select]:[background:white] [&_select]:[color:var(--ink)] [&_select]:[outline:0] [&_select]:[font-size:12px] [&_select]:[font-weight:400] [&_select]:[transition:border_.15s,box-shadow_.15s] [&_textarea]:[width:100%] [&_textarea]:[border:1px_solid_#dddfd7] [&_textarea]:[border-radius:10px] [&_textarea]:[padding:11px_12px] [&_textarea]:[background:white] [&_textarea]:[color:var(--ink)] [&_textarea]:[outline:0] [&_textarea]:[font-size:12px] [&_textarea]:[font-weight:400] [&_textarea]:[transition:border_.15s,box-shadow_.15s] [&_input:focus]:[border-color:#70a9eb] [&_input:focus]:[box-shadow:0_0_0_3px_rgba(98,86,232,.1)] [&_select:focus]:[border-color:#70a9eb] [&_select:focus]:[box-shadow:0_0_0_3px_rgba(98,86,232,.1)] [&_textarea:focus]:[border-color:#70a9eb] [&_textarea:focus]:[box-shadow:0_0_0_3px_rgba(98,86,232,.1)] [&_textarea]:[resize:vertical] [&_textarea]:[font-family:inherit]" onSubmit={onSubmit}>
+        <form className="modal-form [display:grid] [gap:15px] [&_label]:[display:grid] [&_label]:[gap:7px] [&_label]:[color:#555567] [&_label]:[font-size:11px] [&_label]:[font-weight:700] [&_input]:[width:100%] [&_input]:[border:1px_solid_#e2e7e4] [&_input]:[border-radius:10px] [&_input]:[padding:11px_12px] [&_input]:[background:white] [&_input]:[color:var(--ink)] [&_input]:[outline:0] [&_input]:[font-size:12px] [&_input]:[font-weight:400] [&_input]:[transition:border_.15s,box-shadow_.15s] [&_select]:[width:100%] [&_select]:[border:1px_solid_#e2e7e4] [&_select]:[border-radius:10px] [&_select]:[padding:11px_12px] [&_select]:[background:white] [&_select]:[color:var(--ink)] [&_select]:[outline:0] [&_select]:[font-size:12px] [&_select]:[font-weight:400] [&_select]:[transition:border_.15s,box-shadow_.15s] [&_textarea]:[width:100%] [&_textarea]:[border:1px_solid_#e2e7e4] [&_textarea]:[border-radius:10px] [&_textarea]:[padding:11px_12px] [&_textarea]:[background:white] [&_textarea]:[color:var(--ink)] [&_textarea]:[outline:0] [&_textarea]:[font-size:12px] [&_textarea]:[font-weight:400] [&_textarea]:[transition:border_.15s,box-shadow_.15s] [&_input:focus]:[border-color:#70a9eb] [&_input:focus]:[box-shadow:0_0_0_3px_rgba(98,86,232,.1)] [&_select:focus]:[border-color:#70a9eb] [&_select:focus]:[box-shadow:0_0_0_3px_rgba(98,86,232,.1)] [&_textarea:focus]:[border-color:#70a9eb] [&_textarea:focus]:[box-shadow:0_0_0_3px_rgba(98,86,232,.1)] [&_textarea]:[resize:vertical] [&_textarea]:[font-family:inherit]" onSubmit={onSubmit}>
           <label>
             Participant
             <select
@@ -134,13 +134,13 @@ export function ShiftEditor({
           {!shift && (
             <div className="flex flex-wrap items-center gap-1.5" aria-label="Selected shift dates">
               {selectedDates.map((date) => (
-                <span key={date} className="inline-flex items-center gap-1.5 rounded-md border border-brand-200 bg-brand-50 py-1.5 pl-2.5 pr-1.5 text-[11px] font-semibold text-brand-800">
+                <span key={date} className="inline-flex items-center gap-1.5 rounded-md border border-[#dfe4e1] bg-[#f4f6f5] py-1.5 pl-2.5 pr-1.5 text-[11px] font-semibold text-ink">
                   <input type="hidden" name="selectedDates" value={date} />
                   {compactDateLabel(date)}
                   {selectedDates.length > 1 && (
                     <button
                       type="button"
-                      className="grid size-5 place-items-center rounded text-brand-600 hover:bg-brand-100"
+                      className="grid size-5 place-items-center rounded text-brand-600 hover:bg-[#eceeed]"
                       aria-label={`Remove ${compactDateLabel(date)}`}
                       onClick={() => setSelectedDates((current) => current.filter((value) => value !== date))}
                     >
@@ -199,15 +199,15 @@ export function ShiftEditor({
           </div>
           {!shift && (
             <div className="overflow-hidden rounded-xl border border-[#e1e5ea] bg-white">
-              <button type="button" title="Repeat every selected weekday for the chosen duration" onClick={() => setRecurring((value) => !value)} className="flex w-full items-center gap-3 border-0 bg-white px-3.5 py-3 text-left hover:bg-[#f7f7f4]" aria-expanded={recurring}>
-                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-100 text-brand-700"><CalendarRange size={17} /></span>
+              <button type="button" title="Repeat every selected weekday for the chosen duration" onClick={() => setRecurring((value) => !value)} className="flex w-full items-center gap-3 border-0 bg-white px-3.5 py-3 text-left hover:bg-[#f5f8f6]" aria-expanded={recurring}>
+                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[#eceeed] text-ink"><CalendarRange size={17} /></span>
                 <span className="min-w-0 flex-1">
                   <strong className="block text-[12px] text-[#323b47]">Repeat weekly</strong>
                   <small className="mt-0.5 block text-[11px] text-[#858291]">Repeat every selected day each week.</small>
                 </span>
                 <span className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${recurring ? "bg-brand-600" : "bg-[#d7d7df]"}`}><i className={`absolute top-0.5 size-4 rounded-full bg-white shadow-sm transition-transform ${recurring ? "translate-x-[18px]" : "translate-x-0.5"}`} /></span>
               </button>
-              {recurring && <label className="grid gap-1.5 border-t border-[#e5edf7] bg-[#f7f7f4] px-3.5 py-3 text-[11px] font-bold text-[#555567]">
+              {recurring && <label className="grid gap-1.5 border-t border-[#e5edf7] bg-[#f5f8f6] px-3.5 py-3 text-[11px] font-bold text-[#555567]">
                 Repeat for
                 <select name="recurrenceMonths" defaultValue="1" className="w-full rounded-lg border border-[#d9e3ee] bg-white px-3 py-2.5 text-[12px] font-normal text-ink outline-none focus:border-[#70a9eb] focus:ring-3 focus:ring-[#569ae8]/10">
                   <option value="1">Weekly for 1 month</option>

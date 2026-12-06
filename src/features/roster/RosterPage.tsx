@@ -1,14 +1,21 @@
+import { isFiltering, OPEN_SHIFTS, RosterFilter, RosterFilterChips, storedFilter, storeFilter, type RosterFilterOption, type RosterFilterValue } from "./components/RosterFilter";
 import { PageHeader } from "../../components/PageHeader";
+import { ImportButton } from "../integrations/live/ImportButton";
 import {
-  AlertTriangle, ArrowRight, CalendarDays, Check, CheckCircle2, ChevronDown, ChevronRight, Clock3, Filter, Info,
-  MapPin, Maximize2, Minimize2, MoreHorizontal, Plus, RefreshCcw, Search, Sparkles,
-  TriangleAlert, UsersRound, X,
+  AlertTriangle, CalendarDays, Check, CheckCircle2, ChevronDown, ChevronRight, Clock3, Filter, Info,
+  LayoutGrid, List, MapPin, Send, UserRound, Maximize2, Minimize2, MoreHorizontal, Plus, RefreshCcw, Search, Sparkles,
+  UsersRound, X,
 } from "lucide-react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { rosterShifts } from "../../mocks/mockDomain";
+import type { Shift } from "../../types";
 import { formatShiftTime } from "../../utils/formatters";
+import { Pagination, usePagination } from "../../components/Pagination";
+import { RosterSkeleton, TableSkeleton } from "../../components/Skeleton";
 import { ShiftEditor } from "./components/ShiftEditor";
+import { CalendarPersonPicker } from "./components/CalendarPersonPicker";
+import { OPEN_ROW, RosterBoard, type BoardCard, type BoardStatus, type GroupBy } from "./components/RosterBoard";
 
 const shiftColourClasses: Record<string, string> = {
   violet: "border-[#5e9ce3] bg-[#edf5ff] text-[#487fbd]",
@@ -25,41 +32,216 @@ const shiftDropColours: Record<string, { line: string; label: string }> = {
   blue: { line: "#4b94ce", label: "#316d9e" },
 };
 
-const rosterStartDate = new Date(2026, 7, 3);
-const rosterDate = (day: number) => {
-  const date = new Date(rosterStartDate);
+const mockRosterStartDate = new Date(2026, 7, 3);
+const rosterDate = (base: Date, day: number) => {
+  const date = new Date(base);
   date.setDate(date.getDate() + day);
   return date;
 };
-const rosterDayLabel = (day: number) =>
-  rosterDate(day).toLocaleDateString("en-AU", { weekday: "short", day: "numeric" });
+const rosterDayLabel = (base: Date, day: number) =>
+  rosterDate(base, day).toLocaleDateString("en-AU", { weekday: "short", day: "numeric" });
 const rosterDayFromDateInput = (value: string) => {
   const [year, month, day] = value.split("-").map(Number);
   return Math.round(
     (Date.UTC(year, month - 1, day) - Date.UTC(2026, 7, 3)) / 86_400_000,
   );
 };
-const rosterRangeLabel = (startDay: number, endDay: number) => {
-  const start = rosterDate(startDay);
-  const end = rosterDate(endDay);
+const rosterRangeLabel = (base: Date, startDay: number, endDay: number) => {
+  const start = rosterDate(base, startDay);
+  const end = rosterDate(base, endDay);
   const sameMonth = start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear();
   return sameMonth
     ? `${start.getDate()}–${end.toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric" })}`
     : `${start.toLocaleDateString("en-AU", { day: "numeric", month: "short" })}–${end.toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}`;
 };
 
-export function RosterPage({ createRequest = 0 }: { createRequest?: number }) {
+
+type BoardShift = (typeof rosterShifts)[number] & {
+  breakMinutes?: number;
+  startsAt?: string;
+  location?: string;
+  draft?: boolean;
+  /** Real length in hours (the board clips overnight shifts at midnight). */
+  hours?: number;
+  /** Completed and in-progress shifts cannot be moved, resized or edited (the API rejects them). */
+  locked?: boolean;
+  /** True lifecycle status for the card pill; mock shifts derive it from `status`. */
+  badge?: ShiftBadge;
+  /** Live shifts carry ids, so the filter tells apart two people with the same name. */
+  workerId?: string;
+  participantId?: string;
+};
+type ShiftBadge = "completed" | "in_progress" | "confirmed" | "draft" | "open" | "review" | "cancelled";
+const badgeMeta: Record<ShiftBadge, { label: string; pill: string; dot: string }> = {
+  // Status is shown as coloured text, with no filled background, and each status has its own colour.
+  completed: { label: "✓ Completed", pill: "text-[#16815e]", dot: "bg-[#16815e]" },
+  in_progress: { label: "● In progress", pill: "text-ink", dot: "bg-brand-500" },
+  confirmed: { label: "Confirmed", pill: "text-[#1a5f9c]", dot: "bg-[#1a80c4]" },
+  draft: { label: "Draft", pill: "text-[#5f6672]", dot: "bg-[#9aa3ad]" },
+  open: { label: "Needs worker", pill: "text-[#94591d]", dot: "bg-[#e29743]" },
+  review: { label: "Needs review", pill: "text-[#b54d61]", dot: "bg-[#df6177]" },
+  cancelled: { label: "Cancelled", pill: "text-[#6b6e66] line-through decoration-[#9a9d94]", dot: "bg-[#a3a69d]" },
+};
+const badgeFor = (shift: BoardShift): ShiftBadge =>
+  shift.badge ?? (shift.status === "open" ? "open" : shift.status === "warning" ? "review" : "confirmed");
+
+/** Live (API-backed) mode. When provided the board renders real shifts and routes changes to the caller. */
+export interface RosterLiveOptions {
+  shifts: Shift[];
+  /** Opens the API-backed create form. Omit to hide shift creation. */
+  onCreate?: (startsAt?: Date, prefill?: { participantId?: string; employeeId?: string }) => void;
+  /** Opens the API-backed edit form for a shift. */
+  onEdit?: (shiftId: string) => void;
+  /** Persists a move or resize. Should update optimistically and reject (after rolling back) on failure. */
+  onUpdate?: (shiftId: string, patch: { startsAt?: string; endsAt?: string; employeeId?: string | null; status?: "draft" | "published" }) => Promise<unknown>;
+  /** Shows shimmer placeholders in place of the board / table while the first load is in flight. */
+  loading?: boolean;
+  /** Error / empty banner rendered above the board. */
+  notice?: ReactNode;
+  /** The caller's create/edit modal. Rendered inside the board's full-screen container while expanded. */
+  overlay?: ReactNode;
+  /** Per shift: made from a repeating schedule, and/or its worker is away or outside their hours. */
+  markers?: Record<string, { repeats?: string; warning?: string }>;
+  /** Extra buttons in the page header (for example, repeating schedules). */
+  headerActions?: ReactNode;
+  /** A worker's email by id, shown when two workers share a name so they can be told apart. */
+  workerDetails?: Record<string, string>;
+}
+
+type RosterLayout = "Calendar" | "Board" | "Table";
+type RosterPeriod = "Day" | "Week" | "Fortnight";
+const rosterLayouts: { value: RosterLayout; icon: typeof CalendarDays; hint: string }[] = [
+  { value: "Board", icon: LayoutGrid, hint: "One row per participant or worker" },
+  { value: "Calendar", icon: CalendarDays, hint: "Shifts on a timeline by hour" },
+  { value: "Table", icon: List, hint: "Every shift as a sortable list" },
+];
+const rosterPeriods = ["Day", "Week", "Fortnight"] as const;
+
+const tableColumns = [
+  { key: "date", label: "Date" },
+  { key: "time", label: "Time" },
+  { key: "duration", label: "Duration" },
+  { key: "participant", label: "Participant" },
+  { key: "worker", label: "Worker" },
+  { key: "service", label: "Service" },
+  { key: "status", label: "Status" },
+] as const;
+type TableSortKey = (typeof tableColumns)[number]["key"];
+/** Pill text: an unassigned draft shows both facts. */
+const badgeLabelFor = (shift: BoardShift) =>
+  badgeFor(shift) === "open" && shift.draft ? "Draft · needs worker" : badgeMeta[badgeFor(shift)].label;
+const statusLabelFor = (shift: BoardShift) => badgeLabelFor(shift).replace("✓ ", "");
+/** The board places shifts in the browser's local time, so label the axis with that zone (e.g. "ACDT"). */
+const localTimeZoneLabel =
+  new Intl.DateTimeFormat("en-AU", { timeZoneName: "short" }).formatToParts(new Date()).find((part) => part.type === "timeZoneName")?.value ?? "Local";
+const formatHours = (hours: number) => `${hours.toFixed(2).replace(/\.?0+$/, "")}h`;
+
+const liveColours = ["violet", "mint", "amber", "rose", "blue"];
+const startOfWeek = (value: Date) => {
+  const date = new Date(value.getFullYear(), value.getMonth(), value.getDate());
+  date.setDate(date.getDate() - ((date.getDay() + 6) % 7));
+  return date;
+};
+const dayIndexFrom = (base: Date, value: Date) =>
+  Math.round(
+    (Date.UTC(value.getFullYear(), value.getMonth(), value.getDate()) -
+      Date.UTC(base.getFullYear(), base.getMonth(), base.getDate())) /
+      86_400_000,
+  );
+const colourFor = (key: string) => {
+  let hash = 0;
+  for (const char of key) hash = (hash * 31 + char.charCodeAt(0)) | 0;
+  return liveColours[Math.abs(hash) % liveColours.length];
+};
+/** Maps API shifts onto the board's day/hour grid relative to `base` (a local Monday). */
+export function toBoardShifts(apiShifts: Shift[], base: Date): BoardShift[] {
+  return apiShifts
+    .map((shift) => {
+      const startsAt = new Date(shift.startsAt);
+      const endsAt = new Date(shift.endsAt);
+      const start = startsAt.getHours() + startsAt.getMinutes() / 60;
+      const hours = Math.max(0.25, (endsAt.getTime() - startsAt.getTime()) / 3_600_000);
+      const briefLine = shift.notes.split("\n")[0].trim();
+      const badge: ShiftBadge =
+        shift.status === "cancelled" ? "cancelled"
+        : shift.status === "completed" ? "completed"
+        : shift.status === "in_progress" ? "in_progress"
+        : !shift.employeeId ? "open"
+        : shift.status === "draft" ? "draft"
+        : "confirmed";
+      return {
+        id: shift.id,
+        day: dayIndexFrom(base, startsAt),
+        start,
+        // The grid is a single 24h column; overnight shifts are clipped at midnight.
+        duration: Math.min(hours, 24 - start),
+        participant: shift.participantName,
+        worker: shift.employeeId ? shift.workerName ?? "Assigned worker" : "Open shift",
+        service: briefLine.length > 60 ? `${briefLine.slice(0, 57)}…` : briefLine || shift.location || "Support shift",
+        // Board summary buckets: open = needs a worker, warning = draft (not visible to workers), confirmed = everything else.
+        // Cancelled shifts stay visible on the board but sit outside every count, total and clash check.
+        status: badge === "cancelled" ? "cancelled" : badge === "open" ? "open" : badge === "draft" ? "warning" : "confirmed",
+        margin: 0,
+        colour: colourFor(shift.participantId),
+        startsAt: shift.startsAt,
+        location: shift.location,
+        draft: shift.status === "draft",
+        hours,
+        locked: badge === "completed" || badge === "in_progress" || badge === "cancelled",
+        badge,
+        workerId: shift.employeeId,
+        participantId: shift.participantId,
+      };
+    });
+}
+
+export function RosterPage({ createRequest = 0, live }: { createRequest?: number; live?: RosterLiveOptions }) {
   const rosterFullscreenRef = useRef<HTMLDivElement>(null);
   const rosterBoardRef = useRef<HTMLElement>(null);
   const rosterScrollRef = useRef<HTMLDivElement>(null);
   const [weekDayWidth, setWeekDayWidth] = useState(120);
   const [horizontalScroll, setHorizontalScroll] = useState({ left: false, right: false });
   const [isRosterFullscreen, setIsRosterFullscreen] = useState(false);
-  const [view, setView] = useState("Week");
-  const [shifts, setShifts] =
-    useState<Array<(typeof rosterShifts)[number] & { breakMinutes?: number }>>(
-      rosterShifts,
-    );
+  // Two choices: how shifts are laid out, and how many days are shown. Each layout works with every period.
+  const remembered = <T extends string>(key: string, options: readonly T[], fallback: T): T => {
+    const saved = typeof window === "undefined" ? null : window.localStorage.getItem(key);
+    return saved && (options as readonly string[]).includes(saved) ? (saved as T) : fallback;
+  };
+  const remember = (key: string, value: string) => { try { window.localStorage.setItem(key, value); } catch { /* storage blocked */ } };
+  // The roster always opens on the Board; the period (day, week, fortnight) is remembered.
+  const [layout, setLayout] = useState<RosterLayout>("Board");
+  const [view, setViewState] = useState<RosterPeriod>(() => remembered("provider-ai-roster-period", rosterPeriods, "Week"));
+  const setView = (next: RosterPeriod) => { setViewState(next); remember("provider-ai-roster-period", next); };
+  // Shared by every layout: whose name leads (and colours the calendar), and whether people or days with no shifts are hidden.
+  const [groupBy, setGroupByState] = useState<GroupBy>(() => remembered("provider-ai-roster-board-group", ["participant", "worker"] as const, "participant"));
+  const [hideEmpty, setHideEmptyState] = useState(() => typeof window !== "undefined" && window.localStorage.getItem("provider-ai-roster-hide-empty") === "true");
+  const setGroupBy = (next: GroupBy) => { setGroupByState(next); remember("provider-ai-roster-board-group", next); };
+  const setHideEmpty = (next: boolean) => { setHideEmptyState(next); remember("provider-ai-roster-hide-empty", String(next)); };
+  const [publishing, setPublishing] = useState(false);
+  const [localShifts, setShifts] = useState<BoardShift[]>(rosterShifts);
+  // Live mode anchors the board on the real current week (Monday, local time); mock mode keeps its fixed demo week.
+  const liveBase = useMemo(() => startOfWeek(new Date()), []);
+  const base = live ? liveBase : mockRosterStartDate;
+  const liveApiShifts = live?.shifts;
+  const liveBoardShifts = useMemo(
+    () => (liveApiShifts ? toBoardShifts(liveApiShifts, liveBase) : null),
+    [liveApiShifts, liveBase],
+  );
+  const shifts = liveBoardShifts ?? localShifts;
+  // Narrowing to some workers or participants changes what is drawn, never what is checked: clashes still look at everyone.
+  const [filter, setFilter] = useState<RosterFilterValue>(storedFilter);
+  const changeFilter = (next: RosterFilterValue) => { const kept = { ...next, labels: next.labels ?? filter.labels }; setFilter(kept); storeFilter(kept); };
+  const workerKey = (shift: BoardShift) => (shift.worker === "Open shift" ? OPEN_SHIFTS : shift.workerId ?? shift.worker);
+  const participantKey = (shift: BoardShift) => shift.participantId ?? shift.participant;
+  const boardShifts = useMemo(() => (isFiltering(filter) ? shifts.filter((shift) => (!filter.workers.length || filter.workers.includes(workerKey(shift))) && (!filter.participants.length || filter.participants.includes(participantKey(shift)))) : shifts), [shifts, filter]);
+  const hasLiveShifts = Boolean(liveBoardShifts?.length);
+  const todayDay = live ? dayIndexFrom(liveBase, new Date()) : 0;
+  const canCreate = !live || Boolean(live.onCreate);
+  const canEdit = !live || Boolean(live.onUpdate);
+  const [resizing, setResizing] = useState<{ id: string; duration: number } | null>(null);
+  const suppressClickRef = useRef(false);
+  const resizingRef = useRef(false);
+  const [tableSort, setTableSort] = useState<{ key: TableSortKey; direction: 1 | -1 }>({ key: "date", direction: 1 });
   const [toast, setToast] = useState("");
   const [errorToast, setErrorToast] = useState("");
   const [draggingId, setDraggingId] = useState("");
@@ -75,21 +257,91 @@ export function RosterPage({ createRequest = 0 }: { createRequest?: number }) {
   } | null>(null);
   const [editingShiftId, setEditingShiftId] = useState<string | null>(null);
   const [weekOffset, setWeekOffset] = useState(0);
-  const [selectedDay, setSelectedDay] = useState(0);
+  const [selectedDay, setSelectedDay] = useState(todayDay);
   const periodStartDay = weekOffset * 7;
   const displayDayCount = view === "Day" ? 1 : view === "Fortnight" ? 14 : 7;
   const displayDays = Array.from({ length: displayDayCount }, (_, index) => {
     const day = view === "Day" ? selectedDay : periodStartDay + index;
-    return { label: rosterDayLabel(day), day };
+    return { label: rosterDayLabel(base, day), day };
   });
-  const visiblePeriodShifts = shifts.filter((shift) => displayDays.some(({ day }) => day === shift.day));
+  const periodShifts = shifts.filter((shift) => displayDays.some(({ day }) => day === shift.day));
+  const visiblePeriodShifts = boardShifts.filter((shift) => displayDays.some(({ day }) => day === shift.day));
+  // Everyone on the loaded roster, with how many shifts each has in the period on screen.
+  const filterOptions = (() => {
+    const tally = (key: (shift: BoardShift) => string, name: (shift: BoardShift) => string) => {
+      const found = new Map<string, RosterFilterOption>();
+      for (const shift of shifts) { const id = key(shift); if (!found.has(id)) found.set(id, { key: id, label: id === OPEN_SHIFTS ? "No worker yet" : name(shift), count: 0 }); }
+      for (const shift of periodShifts) if (shift.status !== "cancelled") found.get(key(shift))!.count += 1;
+      return [...found.values()].sort((a, b) => (a.key === OPEN_SHIFTS ? -1 : b.key === OPEN_SHIFTS ? 1 : a.label.localeCompare(b.label)));
+    };
+    // Two people with the same name are different records: show something that tells them apart.
+    const markTwins = (options: RosterFilterOption[], detail: (key: string) => string | undefined) => {
+      const seen = new Map<string, number>();
+      for (const option of options) seen.set(option.label, (seen.get(option.label) ?? 0) + 1);
+      return options.map((option) => (seen.get(option.label)! > 1 ? { ...option, detail: detail(option.key) ?? "Another record with this name" } : option));
+    };
+    return {
+      workers: markTwins(tally(workerKey, (shift) => shift.worker), (key) => live?.workerDetails?.[key]),
+      participants: markTwins(tally(participantKey, (shift) => shift.participant), () => undefined),
+    };
+  })();
+  const tableShifts = [...visiblePeriodShifts].sort((a, b) => {
+    const byTime = a.day - b.day || a.start - b.start;
+    const compare =
+      tableSort.key === "date" || tableSort.key === "time"
+        ? tableSort.key === "time" ? a.start - b.start || a.day - b.day : byTime
+        : tableSort.key === "duration"
+          ? (a.hours ?? a.duration) - (b.hours ?? b.duration)
+          : tableSort.key === "status"
+            ? statusLabelFor(a).localeCompare(statusLabelFor(b))
+            : a[tableSort.key].localeCompare(b[tableSort.key]);
+    return (compare || byTime) * tableSort.direction;
+  });
+  // The table lists shifts under a heading per participant or worker; everyone on the loaded roster gets a heading
+  // unless "hide" is on, so quiet people (spare capacity) still show.
+  const tableGroupKey = (shift: BoardShift) => (groupBy === "participant" ? participantKey(shift) : workerKey(shift));
+  const tableItems = (() => {
+    const groups = new Map<string, { key: string; name: string; shifts: BoardShift[] }>();
+    for (const shift of boardShifts) {
+      const key = tableGroupKey(shift);
+      if (!groups.has(key)) groups.set(key, { key, name: groupBy === "participant" ? shift.participant : key === OPEN_SHIFTS ? "Open shifts" : shift.worker, shifts: [] });
+    }
+    for (const shift of tableShifts) groups.get(tableGroupKey(shift))?.shifts.push(shift);
+    const ordered = [...groups.values()]
+      .filter((group) => !hideEmpty || group.shifts.length)
+      .sort((a, b) => (a.key === OPEN_SHIFTS ? -1 : b.key === OPEN_SHIFTS ? 1 : a.name.localeCompare(b.name)));
+    return ordered.flatMap((group) => {
+      const active = group.shifts.filter((shift) => shift.status !== "cancelled");
+      const hours = active.reduce((sum, shift) => sum + (shift.hours ?? shift.duration), 0);
+      return [
+        { kind: "group" as const, id: `group-${group.key}`, name: group.name, count: active.length, hours, open: group.key === OPEN_SHIFTS },
+        ...group.shifts.map((shift) => ({ kind: "shift" as const, id: shift.id, shift })),
+      ];
+    });
+  })();
+  const { pageItems: tablePageItems, pagination: tablePagination } = usePagination(tableItems, 50, [50, 100, 150, 200]);
+  const liveInsight = (() => {
+    const active = visiblePeriodShifts.filter((shift) => shift.status !== "cancelled");
+    const total = active.length;
+    const open = active.filter((shift) => shift.status === "open").sort((a, b) => a.day - b.day || a.start - b.start);
+    const drafts = active.filter((shift) => shift.draft);
+    const coverage = total ? Math.round(((total - open.length) / total) * 100) : 100;
+    return {
+      total,
+      open,
+      drafts,
+      coverage,
+      hours: active.reduce((sum, shift) => sum + shift.duration, 0),
+      workers: new Set(active.filter((shift) => shift.status !== "open").map((shift) => shift.worker)).size,
+    };
+  })();
   const draggingShift = shifts.find((shift) => shift.id === draggingId);
   const dropColours = shiftDropColours[draggingShift?.colour ?? "violet"] ?? shiftDropColours.violet;
   const shiftLanes = useMemo(() => {
     const layout = new Map<string, { lane: number; laneCount: number }>();
 
-    for (const day of new Set(shifts.map((shift) => shift.day))) {
-      const dayShifts = shifts
+    for (const day of new Set(boardShifts.map((shift) => shift.day))) {
+      const dayShifts = boardShifts
         .filter((shift) => shift.day === day)
         .sort((a, b) => a.start - b.start || b.duration - a.duration);
       let cluster: Array<{ id: string; lane: number }> = [];
@@ -115,10 +367,17 @@ export function RosterPage({ createRequest = 0 }: { createRequest?: number }) {
     }
 
     return layout;
-  }, [shifts]);
-  const dayColumnWidths = displayDays.map(({ day }) => {
+  }, [boardShifts]);
+  // On participants' calendars the worker is what changes between shifts, so it leads and sets the colour.
+  const calendarLeadsWithWorker = filter.participants.length > 0 && filter.workers.length === 0;
+  const calendarDays = (() => {
+    if (!hideEmpty || view === "Day") return displayDays;
+    const busy = displayDays.filter(({ day }) => visiblePeriodShifts.some((shift) => shift.day === day));
+    return busy.length ? busy : displayDays;
+  })();
+  const dayColumnWidths = calendarDays.map(({ day }) => {
     if (view === "Day") return 120;
-    const concurrentLanes = shifts.reduce(
+    const concurrentLanes = boardShifts.reduce(
       (maximum, shift) =>
         shift.day === day
           ? Math.max(maximum, shiftLanes.get(shift.id)?.laneCount ?? 1)
@@ -205,8 +464,12 @@ export function RosterPage({ createRequest = 0 }: { createRequest?: number }) {
       return;
     }
     if (rosterFullscreenRef.current?.requestFullscreen) {
-      await rosterFullscreenRef.current.requestFullscreen();
-      return;
+      try {
+        await rosterFullscreenRef.current.requestFullscreen();
+        return;
+      } catch {
+        // Native full screen can be refused (permissions, embedded frames); fall back to the in-page overlay.
+      }
     }
     setIsRosterFullscreen((current) => !current);
   };
@@ -225,6 +488,7 @@ export function RosterPage({ createRequest = 0 }: { createRequest?: number }) {
     const clash = shifts.find(
       (shift) =>
         shift.id !== id &&
+        shift.status !== "cancelled" &&
         shift.day === day &&
         start < shift.start + shift.duration &&
         end > shift.start &&
@@ -244,6 +508,69 @@ export function RosterPage({ createRequest = 0 }: { createRequest?: number }) {
       Math.max(0, Math.round(((clientY - rect.top) / 56) * 4) / 4),
     );
   };
+  const showError = (message: string) => {
+    setErrorToast(message);
+    window.setTimeout(() => setErrorToast(""), 4200);
+  };
+  /** Live mode: send the new timing to the API. The caller applies it optimistically and rolls back on failure. */
+  const persistLiveTiming = (shift: BoardShift, day: number, start: number, hours: number, success: string, failure: string) => {
+    if (!live?.onUpdate) return;
+    const startsAt = rosterDate(liveBase, day);
+    startsAt.setHours(Math.floor(start), Math.round((start % 1) * 60), 0, 0);
+    const endsAt = new Date(startsAt.getTime() + hours * 3_600_000);
+    live
+      .onUpdate(shift.id, { startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString() })
+      .then(() => showToast(success))
+      .catch((error: unknown) => showError(`${failure} ${error instanceof Error ? error.message : "Please try again."}`));
+  };
+  /** Ignore the click that the browser fires when the current pointer gesture ends. */
+  const suppressNextClick = () => {
+    suppressClickRef.current = true;
+    const clear = () => {
+      window.removeEventListener("pointerup", clear, true);
+      window.setTimeout(() => (suppressClickRef.current = false), 0);
+    };
+    window.addEventListener("pointerup", clear, true);
+    window.setTimeout(clear, 2000);
+  };
+  const startResize = (event: ReactPointerEvent<HTMLElement>, shift: BoardShift) => {
+    // No preventDefault here: it would suppress the follow-up mousedown whose preventDefault blocks the card's native drag.
+    event.stopPropagation();
+    if (resizingRef.current) return;
+    resizingRef.current = true;
+    const originY = event.clientY;
+    const original = shift.duration;
+    let next = original;
+    setResizing({ id: shift.id, duration: original });
+    const onMove = (moveEvent: PointerEvent) => {
+      next = Math.min(24 - shift.start, Math.max(0.25, Math.round((original + (moveEvent.clientY - originY) / 56) * 4) / 4));
+      setResizing({ id: shift.id, duration: next });
+    };
+    const cleanUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onCancel);
+      resizingRef.current = false;
+      setResizing(null);
+    };
+    const onCancel = () => cleanUp();
+    const onUp = () => {
+      cleanUp();
+      // Swallow the click that follows the pointer release so it doesn't open an editor.
+      suppressClickRef.current = true;
+      window.setTimeout(() => (suppressClickRef.current = false), 0);
+      if (next === original) return;
+      const conflict = conflictFor(shift.id, shift.day, shift.start, undefined, undefined, next);
+      if (conflict) return showError(`Shift not resized. ${conflict}`);
+      const message = `Shift now runs ${formatShiftTime(shift.start)}–${formatShiftTime(shift.start + next)} (${formatHours(next)}).`;
+      if (live) return persistLiveTiming(shift, shift.day, shift.start, next, message, "Shift not resized.");
+      setShifts((current) => current.map((item) => (item.id === shift.id ? { ...item, duration: next } : item)));
+      showToast(message);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onCancel);
+  };
   const moveShift = (id: string, day: number, start: number) => {
     const duration = shifts.find((shift) => shift.id === id)?.duration ?? 1;
     const snapped = Math.min(
@@ -256,6 +583,12 @@ export function RosterPage({ createRequest = 0 }: { createRequest?: number }) {
     if (conflict) {
       setErrorToast(`Shift not moved. ${conflict}`);
       window.setTimeout(() => setErrorToast(""), 3600);
+      return;
+    }
+    const dayName = displayDays.find((item) => item.day === day)?.label.split(" ")[0] ?? "day";
+    if (live) {
+      const moving = shifts.find((shift) => shift.id === id);
+      if (moving) persistLiveTiming(moving, day, snapped, moving.hours ?? duration, `Shift moved to ${dayName} at ${formatShiftTime(snapped)}–${formatShiftTime(snapped + duration)}.`, "Shift not moved.");
       return;
     }
     setShifts((current) =>
@@ -305,10 +638,10 @@ export function RosterPage({ createRequest = 0 }: { createRequest?: number }) {
     }
     const occurrenceDays = [...new Set(selectedDays)].sort((a, b) => a - b);
     if (recurrenceMonths > 0) {
-      const seriesEnd = rosterDate(day);
+      const seriesEnd = rosterDate(mockRosterStartDate, day);
       seriesEnd.setMonth(seriesEnd.getMonth() + recurrenceMonths);
       for (const selectedOccurrenceDay of selectedDays) {
-        for (let occurrenceDay = selectedOccurrenceDay + 7; rosterDate(occurrenceDay) <= seriesEnd; occurrenceDay += 7) {
+        for (let occurrenceDay = selectedOccurrenceDay + 7; rosterDate(mockRosterStartDate, occurrenceDay) <= seriesEnd; occurrenceDay += 7) {
           occurrenceDays.push(occurrenceDay);
         }
       }
@@ -328,7 +661,7 @@ export function RosterPage({ createRequest = 0 }: { createRequest?: number }) {
       }))
       .find((occurrence) => occurrence.conflict);
     if (conflictingOccurrence) {
-      const conflictDate = rosterDate(conflictingOccurrence.day).toLocaleDateString("en-AU", {
+      const conflictDate = rosterDate(mockRosterStartDate, conflictingOccurrence.day).toLocaleDateString("en-AU", {
         weekday: "short",
         day: "numeric",
         month: "short",
@@ -372,22 +705,97 @@ export function RosterPage({ createRequest = 0 }: { createRequest?: number }) {
           : `${occurrenceDays.length} shift${occurrenceDays.length === 1 ? "" : "s"} created for ${participant}, ${formatShiftTime(start)}–${formatShiftTime(end)}.`,
     );
   };
+  const showToast = (message: string) => {
+    setToast(message);
+    window.setTimeout(() => setToast(""), 3600);
+  };
   const openCreate = (slot?: { day: number; start: number }) => {
+    if (live) {
+      if (!live.onCreate) return;
+      if (!slot) return live.onCreate();
+      const startsAt = rosterDate(liveBase, slot.day);
+      startsAt.setHours(Math.floor(slot.start), Math.round((slot.start % 1) * 60), 0, 0);
+      live.onCreate(startsAt);
+      return;
+    }
     setEditingShiftId(null);
     setDraftSlot(slot ?? null);
     if (slot) setSelectedDay(slot.day);
     setCreateOpen(true);
   };
   useEffect(() => {
-    if (createRequest > 0) openCreate();
+    // In live mode the caller owns the create form and reacts to createRequest itself.
+    if (createRequest > 0 && !live) openCreate();
   }, [createRequest]);
   const openEdit = (id: string) => {
     const shift = shifts.find((item) => item.id === id);
     if (!shift) return;
+    if (live) {
+      if (live.onEdit && !shift.locked) return live.onEdit(id);
+      showToast(
+        `${shift.participant} · ${formatShiftTime(shift.start)}–${formatShiftTime(shift.start + shift.duration)} · ${shift.worker}${shift.location ? ` · ${shift.location}` : ""}.${shift.locked ? ` ${statusLabelFor(shift)} shifts can't be changed.` : ""}`,
+      );
+      return;
+    }
     setEditingShiftId(id);
     setDraftSlot(null);
     setSelectedDay(shift.day);
     setCreateOpen(true);
+  };
+  // ── Board view ────────────────────────────────────────────────────────────
+  const boardStatusOf = (shift: BoardShift): BoardStatus => {
+    const badge = badgeFor(shift);
+    return badge === "confirmed" ? "published" : badge === "review" ? "draft" : badge;
+  };
+  const boardCards: BoardCard[] = boardShifts.map((shift) => {
+    const open = shift.worker === "Open shift";
+    return {
+      id: shift.id, day: shift.day, start: shift.start, hours: shift.hours ?? shift.duration,
+      participantKey: participantKey(shift), participant: shift.participant,
+      workerKey: open ? undefined : shift.workerId ?? shift.worker, worker: open ? undefined : shift.worker,
+      status: boardStatusOf(shift), locked: Boolean(shift.locked), location: shift.location,
+    };
+  });
+  const createOnBoard = (day: number, who: { participantKey?: string; workerKey?: string }) => {
+    if (!live) return openCreate({ day, start: 9 });
+    if (!live.onCreate) return;
+    const startsAt = rosterDate(liveBase, day);
+    startsAt.setHours(9, 0, 0, 0);
+    live.onCreate(startsAt, { participantId: who.participantKey, employeeId: who.workerKey });
+  };
+  const moveOnBoard = async (id: string, day: number, workerKey?: string | null): Promise<string | void> => {
+    const shift = shifts.find((item) => item.id === id);
+    if (!shift) return "That shift is no longer on the roster.";
+    if (shift.locked) return "Completed, in-progress and cancelled shifts can’t be moved.";
+    if (!live) {
+      setShifts((current) => current.map((item) => item.id !== id ? item : {
+        ...item, day,
+        ...(workerKey === undefined ? {} : workerKey === null ? { worker: "Open shift", status: "open" } : { worker: workerKey, status: item.status === "open" ? "confirmed" : item.status }),
+      }));
+      showToast("Shift moved.");
+      return;
+    }
+    if (!live.onUpdate || !shift.startsAt) return "This shift can’t be moved here.";
+    const startsAt = new Date(shift.startsAt);
+    startsAt.setDate(startsAt.getDate() + (day - shift.day));
+    const endsAt = new Date(startsAt.getTime() + (shift.hours ?? shift.duration) * 3_600_000);
+    await live.onUpdate(id, { startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(), ...(workerKey === undefined ? {} : { employeeId: workerKey }) });
+    showToast(workerKey === undefined ? "Shift moved." : workerKey === null ? "Shift moved and opened for a worker." : "Shift moved and reassigned.");
+  };
+  const publishOnBoard = async (ids: string[]) => {
+    if (!live) { setShifts((current) => current.map((item) => ids.includes(item.id) ? { ...item, status: "confirmed", badge: undefined } : item)); return; }
+    if (!live.onUpdate) return;
+    const results = await Promise.allSettled(ids.map((id) => live.onUpdate!(id, { status: "published" })));
+    const failed = results.filter((result) => result.status === "rejected").length;
+    if (failed) throw new Error(`${ids.length - failed} published; ${failed} couldn’t be. Open them to see why.`);
+  };
+  const publishable = boardCards.filter((card) => card.status === "draft" && card.workerKey && displayDays.some(({ day }) => day === card.day));
+  const publishAll = async () => {
+    if (!publishable.length) return;
+    setPublishing(true);
+    try { await publishOnBoard(publishable.map((card) => card.id)); showToast(`Published ${publishable.length} ${publishable.length === 1 ? "shift" : "shifts"}. Workers can see them now.`); }
+    catch (error) { setErrorToast(error instanceof Error ? error.message : "Some shifts couldn’t be published."); }
+    finally { setPublishing(false); }
   };
   const editingShift = editingShiftId
     ? shifts.find((shift) => shift.id === editingShiftId)
@@ -404,20 +812,28 @@ export function RosterPage({ createRequest = 0 }: { createRequest?: number }) {
       : 8;
     const leadInHours = 1;
     scrollArea.scrollTop = Math.max(0, (earliestStart - leadInHours) * 56);
-  }, [view, selectedDay, weekOffset]);
+  }, [view, selectedDay, weekOffset, hasLiveShifts]);
   return (
     <section className="pinned-workspace-page roster-page text-sm leading-normal">
-      <PageHeader category="Care delivery" title="Roster" description="Plan services, assign workers and review coverage across your team."><button className="primary-button min-h-11" onClick={() => openCreate()}><Plus className="size-4" />Create shift</button></PageHeader>
+      <PageHeader category="Care delivery" title="Roster" description="Plan services, assign workers and review coverage across your team.">{live && liveInsight.open.length > 0 && (
+        <button
+          type="button"
+          className="secondary-button"
+          onClick={() => window.dispatchEvent(new CustomEvent("provider-assistant", { detail: "Fill the open shifts for the next 7 days" }))}
+        >
+          <Sparkles className="size-4" />Fill open shifts with Sage
+        </button>
+      )}{live?.headerActions}{live && canCreate && <ImportButton kinds={["shifts"]} label="Import shifts" />}{canCreate && <button className="primary-button" onClick={() => openCreate()}><Plus className="size-4" />Create shift</button>}</PageHeader>
       <div className="roster-command [display:flex] [align-items:center] [gap:15px] [margin-bottom:12px] max-[760px]:[align-items:flex-start] max-[760px]:[flex-wrap:wrap]">
         <div className="date-control [display:flex] [align-items:center] [gap:7px] [&_button]:[width:28px] [&_button]:[height:28px] [&_button]:[border:1px_solid_var(--border)] [&_button]:[border-radius:8px] [&_button]:[background:white] [&_strong]:[font:700_11px_var(--font-sans)] [&_strong]:[min-width:120px] [&_strong]:[text-align:center] [&_.today-button]:[width:auto] [&_.today-button]:[padding:0_9px] [&_.today-button]:[font-size:11px] [&_.today-button]:[font-size:11px] [&_.today-button]:[font-size:13px] [&_strong]:[font-size:13px]">
           <button onClick={() => view === "Day" ? setSelectedDay((value) => value - 1) : setWeekOffset((value) => value - (view === "Fortnight" ? 2 : 1))}>‹</button>
-          <strong>{rosterRangeLabel(displayDays[0].day, displayDays[displayDays.length - 1].day)}</strong>
+          <strong>{rosterRangeLabel(base, displayDays[0].day, displayDays[displayDays.length - 1].day)}</strong>
           <button onClick={() => view === "Day" ? setSelectedDay((value) => value + 1) : setWeekOffset((value) => value + (view === "Fortnight" ? 2 : 1))}>›</button>
           <button
             className="today-button"
             onClick={() => {
               setWeekOffset(0);
-              setSelectedDay(0);
+              setSelectedDay(todayDay);
             }}
           >
             Today
@@ -436,87 +852,214 @@ export function RosterPage({ createRequest = 0 }: { createRequest?: number }) {
           <span>
             <i className="rose" />
             {visiblePeriodShifts.filter((shift) => shift.status === "warning").length}{" "}
-            warnings
+            {live ? "drafts" : "warnings"}
           </span>
-          <strong>Projected margin 27.4%</strong>
+          {live && liveInsight.total > 0 && <span title="Share of shifts in view with a worker assigned">{liveInsight.coverage}% covered</span>}
+          <strong>{live ? `${liveInsight.hours.toFixed(1).replace(/\.0$/, "")}h rostered` : "Projected margin 27.4%"}</strong>
           <button
             type="button"
             title="Confirmed: worker assigned. Open: worker needed. Warning: scheduling or operational issue. Projected margin: estimated revenue remaining after direct labour costs."
             aria-label="Explain roster summary"
-            onClick={() => setToast("Confirmed shifts have an eligible worker. Open shifts need assignment. Warnings require review before publishing.")}
-            className="grid size-6 place-items-center rounded-full border border-line bg-white text-[#777786] hover:border-brand-300 hover:text-brand-700"
+            onClick={() => setToast(live ? "Confirmed shifts are published with a worker assigned. Open shifts need a worker. Warnings are drafts not yet visible to workers." : "Confirmed shifts have an eligible worker. Open shifts need assignment. Warnings require review before publishing.")}
+            className="grid size-6 place-items-center rounded-full border border-line bg-white text-[#777786] hover:border-[#cfd6d2] hover:text-ink"
           >
             <Info size={13} />
           </button>
         </div>
-        <div className="segmented [padding:3px] [border-radius:9px] [background:#ecf3fa] [display:flex] [&_button]:[border:0] [&_button]:[border-radius:7px] [&_button]:[padding:7px_10px] [&_button]:[background:transparent] [&_button]:[color:#8d8d9b] [&_button]:[font-size:11px] [&_button]:[font-weight:700] [&_button.active]:[background:white] [&_button.active]:[color:#4682c6] [&_button.active]:[box-shadow:none] [&_button]:[font-size:11px] [&_button]:[font-size:14px]">
-          {["Day", "Week", "Fortnight"].map((item) => (
-            <button
-              className={view === item ? "active" : ""}
-              onClick={() => setView(item)}
-              key={item}
-            >
-              {item}
-            </button>
-          ))}
+        <RosterFilter workers={filterOptions.workers} participants={filterOptions.participants} value={filter} onChange={changeFilter} />
+        <div className="roster-view-switch flex flex-wrap items-center gap-2">
+          <div role="group" aria-label="Layout" className="flex rounded-[9px] border border-[#dce8f5] bg-white p-[3px]">
+            {rosterLayouts.map(({ value, icon: Icon, hint }) => (
+              <button key={value} type="button" title={hint} aria-pressed={layout === value} onClick={() => setLayout(value)}
+                className={`flex items-center gap-1.5 rounded-[7px] border-0 px-2.5 py-[7px] text-[13px] font-bold ${layout === value ? "bg-[#343b30] text-white" : "bg-transparent text-[#6f7683] hover:bg-[#f4f7fb]"}`}>
+                <Icon size={15} />{value}
+              </button>
+            ))}
+          </div>
+          <div role="group" aria-label="Period" className="segmented [padding:3px] [border-radius:9px] [background:#ecf3fa] [display:flex] [&_button]:[border:0] [&_button]:[border-radius:7px] [&_button]:[padding:7px_10px] [&_button]:[background:transparent] [&_button]:[color:#8d8d9b] [&_button]:[font-size:11px] [&_button]:[font-weight:700] [&_button.active]:[background:white] [&_button.active]:[color:#4682c6] [&_button.active]:[box-shadow:none] [&_button]:[font-size:11px] [&_button]:[font-size:14px]">
+            {rosterPeriods.map((item) => (
+              <button className={view === item ? "active" : ""} aria-pressed={view === item} onClick={() => setView(item)} key={item}>
+                {item}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
-      <div className="roster-layout grid min-w-0 grid-cols-[minmax(0,1fr)_320px] gap-4 max-[1250px]:grid-cols-1">
+      {live?.notice}
+      <RosterFilterChips workers={filterOptions.workers} participants={filterOptions.participants} value={filter} onChange={changeFilter} shown={visiblePeriodShifts.length} total={periodShifts.length} />
+      <div className="roster-layout grid min-w-0 grid-cols-1 gap-4">
         <div ref={rosterFullscreenRef} className={`relative min-w-0 ${isRosterFullscreen ? "fixed inset-0 z-100 h-screen w-screen bg-[#f6f9fc] p-4" : ""}`}>
         {isRosterFullscreen && (
-          <div className="mb-3 flex shrink-0 items-center gap-4 rounded-xl border border-[#d8e5f4] bg-white px-4 py-3 pr-14 shadow-sm">
+          <div className="mb-3 flex shrink-0 items-center gap-4 rounded-xl border border-[#d8e5f4] bg-white px-4 py-3 shadow-sm">
             <div className="flex items-center gap-2">
               <button className="grid size-8 place-items-center rounded-lg border border-line bg-white" onClick={() => view === "Day" ? setSelectedDay((value) => value - 1) : setWeekOffset((value) => value - (view === "Fortnight" ? 2 : 1))}>‹</button>
-              <strong className="min-w-[155px] text-center text-[13px]">{rosterRangeLabel(displayDays[0].day, displayDays[displayDays.length - 1].day)}</strong>
+              <strong className="min-w-[155px] text-center text-[13px]">{rosterRangeLabel(base, displayDays[0].day, displayDays[displayDays.length - 1].day)}</strong>
               <button className="grid size-8 place-items-center rounded-lg border border-line bg-white" onClick={() => view === "Day" ? setSelectedDay((value) => value + 1) : setWeekOffset((value) => value + (view === "Fortnight" ? 2 : 1))}>›</button>
-              <button className="rounded-lg border border-line bg-white px-3 py-2 text-[12px] font-semibold" onClick={() => { setWeekOffset(0); setSelectedDay(0); }}>Today</button>
+              <button className="rounded-lg border border-line bg-white px-3 py-2 text-[12px] font-semibold" onClick={() => { setWeekOffset(0); setSelectedDay(todayDay); }}>Today</button>
             </div>
             <div className="flex flex-1 items-center justify-center gap-4 text-[12px] text-[#777785]">
-              <span className="flex items-center gap-1.5"><i className="size-1.5 rounded-full bg-[#23aa7a]" />{visiblePeriodShifts.filter((shift) => shift.status === "confirmed").length} confirmed</span>
+              <span className="flex items-center gap-1.5"><i className="size-1.5 rounded-full bg-[#1a80c4]" />{visiblePeriodShifts.filter((shift) => shift.status === "confirmed").length} confirmed</span>
               <span className="flex items-center gap-1.5"><i className="size-1.5 rounded-full bg-[#e39842]" />{visiblePeriodShifts.filter((shift) => shift.status === "open").length} open</span>
-              <span className="flex items-center gap-1.5"><i className="size-1.5 rounded-full bg-[#df6177]" />{visiblePeriodShifts.filter((shift) => shift.status === "warning").length} warnings</span>
-              <strong className="border-l border-line pl-4 text-[#25805f]">Projected margin 27.4%</strong>
-              <button type="button" title="Confirmed: worker assigned. Open: worker needed. Warning: scheduling or operational issue. Projected margin: estimated revenue remaining after direct labour costs." aria-label="Explain roster summary" className="grid size-6 place-items-center rounded-full border border-line bg-white text-[#777786] hover:text-brand-700"><Info size={13} /></button>
+              <span className="flex items-center gap-1.5"><i className="size-1.5 rounded-full bg-[#df6177]" />{visiblePeriodShifts.filter((shift) => shift.status === "warning").length} {live ? "drafts" : "warnings"}</span>
+              <strong className="border-l border-line pl-4 text-[#25805f]">{live ? `${liveInsight.hours.toFixed(1).replace(/\.0$/, "")}h rostered` : "Projected margin 27.4%"}</strong>
+              <button type="button" title="Confirmed: worker assigned. Open: worker needed. Warning: scheduling or operational issue. Projected margin: estimated revenue remaining after direct labour costs." aria-label="Explain roster summary" className="grid size-6 place-items-center rounded-full border border-line bg-white text-[#777786] hover:text-ink"><Info size={13} /></button>
             </div>
-            <div className="flex rounded-lg bg-[#ecf3fa] p-1">
-              {["Day", "Week", "Fortnight"].map((item) => (
-                <button
-                  key={item}
-                  onClick={() => setView(item)}
-                  className={`rounded-md px-3 py-2 text-[12px] font-bold ${view === item ? "bg-white text-[#4682c6] shadow-sm" : "text-[#858593]"}`}
-                >
-                  {item}
-                </button>
-              ))}
+            <div className="flex items-center gap-2">
+              <div role="group" aria-label="Layout" className="flex rounded-lg border border-[#dce8f5] bg-white p-1">
+                {rosterLayouts.map(({ value, icon: Icon, hint }) => (
+                  <button key={value} type="button" title={hint} aria-pressed={layout === value} onClick={() => setLayout(value)}
+                    className={`flex items-center gap-1.5 rounded-md px-3 py-2 text-[12px] font-bold ${layout === value ? "bg-[#343b30] text-white" : "text-[#6f7683]"}`}>
+                    <Icon size={14} />{value}
+                  </button>
+                ))}
+              </div>
+              <div role="group" aria-label="Period" className="flex rounded-lg bg-[#ecf3fa] p-1">
+                {rosterPeriods.map((item) => (
+                  <button key={item} aria-pressed={view === item} onClick={() => setView(item)}
+                    className={`rounded-md px-3 py-2 text-[12px] font-bold ${view === item ? "bg-white text-[#4682c6] shadow-sm" : "text-[#858593]"}`}>
+                    {item}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         )}
-        <button
-          type="button"
-          aria-label={isRosterFullscreen ? "Exit full-screen roster" : "Open full-screen roster"}
-          title={isRosterFullscreen ? "Exit full screen (Esc)" : "View roster full screen"}
-          onClick={() => void toggleRosterFullscreen()}
-          className="absolute right-3 top-2 z-40 grid size-9 place-items-center rounded-lg border border-[#dde2e8] bg-white/85 text-[#5890cf] shadow-sm backdrop-blur-sm transition hover:bg-white hover:shadow-md"
-        >
-          {isRosterFullscreen ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
-        </button>
-        <article ref={rosterBoardRef} onScroll={syncHorizontalControls} className={`roster-board flex min-w-0 flex-col overflow-x-auto overflow-y-hidden rounded-[14px] border border-line bg-white [scrollbar-color:#a5b1bf_#dddfd7] [scrollbar-width:auto] [&::-webkit-scrollbar]:h-3 [&::-webkit-scrollbar-thumb]:rounded-[10px] [&::-webkit-scrollbar-thumb]:border-[3px] [&::-webkit-scrollbar-thumb]:border-[#dddfd7] [&::-webkit-scrollbar-thumb]:bg-[#a5b1bf] [&::-webkit-scrollbar-track]:bg-[#dddfd7] roster-period-${view.toLowerCase()}`}>
+        <div className="roster-toolbar mb-3 flex min-h-10 flex-wrap items-center gap-2">
+          {layout === "Calendar" ? (
+            <CalendarPersonPicker workers={filterOptions.workers} participants={filterOptions.participants} value={filter} onChange={changeFilter} />
+          ) : (
+          <span role="group" aria-label="Group shifts" className="flex rounded-lg bg-[#ecf3fa] p-1">
+            {([["participant", "By participant", UserRound], ["worker", "By worker", UsersRound]] as const).map(([value, label, Icon]) => (
+              <button key={value} type="button" onClick={() => setGroupBy(value)} aria-pressed={groupBy === value} className={`flex items-center gap-1.5 rounded-md border-0 px-3 py-1.5 text-[12px] font-bold ${groupBy === value ? "bg-white text-[#4682c6] shadow-sm" : "bg-transparent text-[#858593]"}`}><Icon size={14} />{label}</button>
+            ))}
+          </span>
+          )}
+          {!(layout === "Calendar" && view === "Day") && (
+            <label className="inline-flex items-center gap-2 text-[12.5px] text-copy">
+              <input type="checkbox" checked={hideEmpty} onChange={(event) => setHideEmpty(event.target.checked)} className="accent-[var(--color-brand-600)]" />
+              {layout === "Calendar" ? "Hide days with no shifts" : layout === "Table" ? "Hide people with no shifts" : "Hide rows with no shifts"}
+            </label>
+          )}
+          <span className="ml-auto flex items-center gap-3">
+            {canEdit && (live ? Boolean(live.onUpdate) : true) && (
+              <button type="button" className="primary-button min-h-9!" disabled={!publishable.length || publishing} onClick={() => void publishAll()}>
+                <Send size={15} />{publishing ? "Publishing…" : publishable.length ? `Publish ${publishable.length} ${publishable.length === 1 ? "draft" : "drafts"}` : "Nothing to publish"}
+              </button>
+            )}
+            <button
+              type="button"
+              aria-label={isRosterFullscreen ? "Exit full-screen roster" : "Open full-screen roster"}
+              title={isRosterFullscreen ? "Exit full screen (Esc)" : "View roster full screen"}
+              onClick={() => void toggleRosterFullscreen()}
+              className="grid size-9 place-items-center rounded-lg border border-[#dde2e8] bg-white text-[#5890cf] shadow-sm transition hover:shadow-md"
+            >
+              {isRosterFullscreen ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
+            </button>
+          </span>
+        </div>
+        {live?.loading && (layout !== "Calendar" ? <TableSkeleton rows={8} columns={7} label="Loading shifts" /> : <RosterSkeleton />)}
+        {layout === "Board" && !live?.loading && (
+          <RosterBoard
+            cards={boardCards}
+            days={displayDays.map(({ day }) => day)}
+            dayDate={(day) => rosterDate(base, day)}
+            todayDay={todayDay}
+            markers={live?.markers}
+            canEdit={canEdit}
+            canCreate={canCreate}
+            onEdit={openEdit}
+            onCreate={createOnBoard}
+            onMove={moveOnBoard}
+            groupBy={groupBy}
+            hideEmpty={hideEmpty}
+            fullscreen={isRosterFullscreen}
+          />
+        )}
+        {layout === "Table" && !live?.loading && (
+          <article className="table-panel min-w-0 overflow-x-auto">
+            <div
+              className={`min-w-[860px] overflow-y-auto ${isRosterFullscreen ? "max-h-[calc(100vh-150px)]" : "max-h-[min(72vh,760px)]"}`}
+              role="table"
+              aria-label="Shifts this week"
+            >
+              <div role="row" className="data-row data-head sticky top-0 z-10 grid grid-cols-[1fr_1fr_.7fr_1.2fr_1.2fr_1.3fr_.9fr] items-center gap-3">
+                {tableColumns.map((column) => (
+                  <button
+                    key={column.key}
+                    type="button"
+                    role="columnheader"
+                    aria-sort={tableSort.key === column.key ? (tableSort.direction === 1 ? "ascending" : "descending") : "none"}
+                    className="flex items-center gap-1 text-left uppercase hover:text-ink"
+                    onClick={() =>
+                      setTableSort((current) => ({
+                        key: column.key,
+                        direction: current.key === column.key ? (current.direction === 1 ? -1 : 1) : 1,
+                      }))
+                    }
+                  >
+                    {column.label}
+                    {tableSort.key === column.key && (
+                      <ChevronDown size={12} className={tableSort.direction === -1 ? "rotate-180" : ""} />
+                    )}
+                  </button>
+                ))}
+              </div>
+              {tableItems.length === 0 ? (
+                <p className="px-4 py-10 text-center text-[13px] text-muted">No shifts in this period.</p>
+              ) : (
+                tablePageItems.map((item) => item.kind === "group" ? (
+                  <div key={item.id} role="row" className="flex items-center gap-2.5 border-b border-line bg-[#f7f9fb] px-4 py-2 text-[12.5px]">
+                    <strong className={`font-semibold ${item.open ? "text-[#94591d]" : "text-ink"}`}>{item.name}</strong>
+                    <span className="text-muted tabular-nums">{item.count ? `${item.count} ${item.count === 1 ? "shift" : "shifts"} · ${formatHours(item.hours)}` : "No shifts in this period"}</span>
+                  </div>
+                ) : ((shift) => (
+                  <button
+                    key={shift.id}
+                    type="button"
+                    role="row"
+                    onClick={() => openEdit(shift.id)}
+                    className="data-row grid w-full grid-cols-[1fr_1fr_.7fr_1.2fr_1.2fr_1.3fr_.9fr] items-center gap-3 bg-white text-left text-[13px] hover:bg-[#f7fafd]"
+                  >
+                    <span className="font-semibold text-ink">
+                      {rosterDate(base, shift.day).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" })}
+                    </span>
+                    <span className="tabular-nums">{formatShiftTime(shift.start)}–{formatShiftTime(shift.start + shift.duration)}</span>
+                    <span className="tabular-nums">{formatHours(shift.hours ?? shift.duration)}</span>
+                    <span className="truncate">{shift.participant}</span>
+                    <span className={`truncate ${shift.status === "open" ? "text-[#a96829]" : ""}`} title={live?.markers?.[shift.id]?.warning}>{live?.markers?.[shift.id]?.warning ? <span className="font-semibold text-[#8a5a00]">⚠ </span> : null}{shift.worker}{live?.markers?.[shift.id]?.repeats ? <span className="ml-1 text-ink" title={live.markers[shift.id]!.repeats}>↻</span> : null}</span>
+                    <span className="truncate text-muted">{shift.service}</span>
+                    <span>
+                      <span className={`inline-flex items-center gap-1 text-[11.5px] font-bold ${badgeMeta[badgeFor(shift)].pill}`}>
+                        {badgeFor(shift) === "in_progress" && <i className="size-1.5 animate-pulse rounded-full bg-current" />}
+                        {badgeLabelFor(shift)}
+                      </span>
+                    </span>
+                  </button>
+                ))(item.shift))
+              )}
+            </div>
+            <Pagination {...tablePagination} label="shifts" />
+          </article>
+        )}
+        {/* Wrapper carries the hide: the article's own display utility is !important and would beat an inline style. */}
+        <div className="min-w-0" style={layout !== "Calendar" || live?.loading ? { display: "none" } : undefined}>
+        <article ref={rosterBoardRef} onScroll={syncHorizontalControls} className={`roster-board flex min-w-0 flex-col overflow-x-auto overflow-y-hidden rounded-[14px] border border-line bg-white [scrollbar-color:#a5b1bf_#e2e7e4] [scrollbar-width:auto] [&::-webkit-scrollbar]:h-3 [&::-webkit-scrollbar-thumb]:rounded-[10px] [&::-webkit-scrollbar-thumb]:border-[3px] [&::-webkit-scrollbar-thumb]:border-[#e2e7e4] [&::-webkit-scrollbar-thumb]:bg-[#a5b1bf] [&::-webkit-scrollbar-track]:bg-[#e2e7e4] roster-period-${view.toLowerCase()}`}>
           <div
-            className="roster-days [display:grid] [height:50px] [border-bottom:1px_solid_var(--border)] [&>div]:[display:flex] [&>div]:[align-items:center] [&>div]:[justify-content:center] [&>div]:[gap:4px] [&>div]:[border-left:1px_solid_#dddfd7] [&_.time-heading]:[border-left:0] [&_.time-heading]:[color:#aaaab7] [&_.time-heading]:[font-size:11px] [&_strong]:[font-size:11px] [&_span]:[width:21px] [&_span]:[height:21px] [&_span]:[border-radius:7px] [&_span]:[display:grid] [&_span]:[place-items:center] [&_span]:[color:#777786] [&_span]:[font-size:11px] [&_.weekend]:[background:#fafcfe] [&_strong]:[font-size:12px] [&_span]:[font-size:12px] [&_.time-heading]:[font-size:11px] [flex:none] [position:relative] [z-index:4] [box-shadow:none] [min-width:max-content] [&>button]:[border:0] [&>button]:[border-left:1px_solid_#dddfd7] [&>button]:[background:white] [&>button]:[display:flex] [&>button]:[align-items:center] [&>button]:[justify-content:center] [&>button]:[gap:5px] [&>button]:[cursor:pointer] [&>button:hover]:[background:#f6faff] [&>button.weekend]:[background:#fafcfe] [&>button_strong]:[font-size:12px] [&>button_span]:[width:23px] [&>button_span]:[height:23px] [&>button_span]:[border-radius:7px] [&>button_span]:[display:grid] [&>button_span]:[place-items:center] [&>button_span]:[font-size:12px] [&_.time-heading]:[position:sticky] [&_.time-heading]:[left:0] [&_.time-heading]:[z-index:12] [&_.time-heading]:[background:#f7f7f4] [&_.time-heading]:[z-index:15]"
+            className="roster-days [display:grid] [height:50px] [border-bottom:1px_solid_var(--border)] [&>div]:[display:flex] [&>div]:[align-items:center] [&>div]:[justify-content:center] [&>div]:[gap:4px] [&>div]:[border-left:1px_solid_#e2e7e4] [&_.time-heading]:[border-left:0] [&_.time-heading]:[color:#aaaab7] [&_.time-heading]:[font-size:11px] [&_strong]:[font-size:11px] [&_span]:[width:21px] [&_span]:[height:21px] [&_span]:[border-radius:7px] [&_span]:[display:grid] [&_span]:[place-items:center] [&_span]:[color:#777786] [&_span]:[font-size:11px] [&_.weekend]:[background:#fafcfe] [&_strong]:[font-size:12px] [&_span]:[font-size:12px] [&_.time-heading]:[font-size:11px] [flex:none] [position:relative] [z-index:4] [box-shadow:none] [min-width:max-content] [&>button]:[border:0] [&>button]:[border-left:1px_solid_#e2e7e4] [&>button]:[background:white] [&>button]:[display:flex] [&>button]:[align-items:center] [&>button]:[justify-content:center] [&>button]:[gap:5px] [&>button]:[cursor:pointer] [&>button:hover]:[background:#f6faff] [&>button.weekend]:[background:#fafcfe] [&>button_strong]:[font-size:12px] [&>button_span]:[width:23px] [&>button_span]:[height:23px] [&>button_span]:[border-radius:7px] [&>button_span]:[display:grid] [&>button_span]:[place-items:center] [&>button_span]:[font-size:12px] [&_.time-heading]:[position:sticky] [&_.time-heading]:[left:0] [&_.time-heading]:[z-index:12] [&_.time-heading]:[background:#f5f8f6] [&_.time-heading]:[z-index:15]"
             style={{
               gridTemplateColumns: rosterGridColumns,
               minWidth: `${rosterCanvasMinWidth}px`,
               width: rosterCanvasWidth,
             }}
           >
-            <div className="time-heading">AEST</div>
-            {displayDays.map((item, index) => (
+            <div className="time-heading">{localTimeZoneLabel}</div>
+            {calendarDays.map((item) => (
               <button
                 onClick={() => {
                   setSelectedDay(item.day);
                   setView("Day");
                 }}
-                className={index % 7 === 5 || index % 7 === 6 ? "weekend" : ""}
+                className={[0, 6].includes(rosterDate(base, item.day).getDay()) ? "weekend" : ""}
                 key={`${item.label}-${item.day}`}
               >
                 <strong>{item.label.split(" ")[0]}</strong>
@@ -540,14 +1083,14 @@ export function RosterPage({ createRequest = 0 }: { createRequest?: number }) {
                 width: rosterCanvasWidth,
               }}
             >
-              <div className="time-axis sticky left-0 z-12 grid h-[1344px] grid-rows-[repeat(24,56px)] bg-[#f7f7f4] text-center text-[11px] text-[#aaaab7] [&_span]:relative [&_span]:z-2 [&_span]:h-14 [&_span]:border-b [&_span]:border-[#e9f0f8] [&_span]:bg-[#f7f7f4] [&_span]:pt-1.5 [&_span]:tabular-nums">
+              <div className="time-axis sticky left-0 z-12 grid h-[1344px] grid-rows-[repeat(24,56px)] bg-[#f5f8f6] text-center text-[11px] text-[#aaaab7] [&_span]:relative [&_span]:z-2 [&_span]:h-14 [&_span]:border-b [&_span]:border-[#e9f0f8] [&_span]:bg-[#f5f8f6] [&_span]:pt-1.5 [&_span]:tabular-nums">
                 {Array.from({ length: 24 }, (_, hour) => (
                   <span key={hour}>{formatShiftTime(hour)}</span>
                 ))}
               </div>
-              {displayDays.map((item) => (
+              {calendarDays.map((item) => (
                 <div
-                  className={`day-column relative h-[1344px] cursor-crosshair border-l border-[#dddfd7] transition-[background] duration-150 [&>i]:block [&>i]:h-14 [&>i]:border-b [&>i]:border-[#eff4fa] ${dropPreview?.day === item.day ? "z-20" : "z-0"}`}
+                  className={`day-column relative h-[1344px] cursor-crosshair border-l border-[#e2e7e4] transition-[background] duration-150 [&>i]:block [&>i]:h-14 [&>i]:border-b [&>i]:border-[#eff4fa] ${dropPreview?.day === item.day ? "z-20" : "z-0"}`}
                   key={item.day}
                   onClick={(event) => {
                     if (
@@ -556,6 +1099,7 @@ export function RosterPage({ createRequest = 0 }: { createRequest?: number }) {
                       )
                     )
                       return;
+                    if (!canCreate || suppressClickRef.current) return;
                     const start = snapDropTime(
                       event.clientY,
                       event.currentTarget,
@@ -564,6 +1108,7 @@ export function RosterPage({ createRequest = 0 }: { createRequest?: number }) {
                     openCreate({ day: item.day, start });
                   }}
                   onDragOver={(event) => {
+                    if (!canEdit) return;
                     event.preventDefault();
                     const id =
                       event.dataTransfer.getData("shift-id") || draggingId;
@@ -588,6 +1133,7 @@ export function RosterPage({ createRequest = 0 }: { createRequest?: number }) {
                       setDropPreview(null);
                   }}
                   onDrop={(event) => {
+                    if (!canEdit) return;
                     event.preventDefault();
                     event.stopPropagation();
                     const id =
@@ -634,26 +1180,47 @@ export function RosterPage({ createRequest = 0 }: { createRequest?: number }) {
                       </span>
                     </button>
                   )}
-                  {shifts
+                  {boardShifts
                     .filter((shift) => shift.day === item.day)
                     .map((shift) => {
                       const lane = shiftLanes.get(shift.id) ?? { lane: 0, laneCount: 1 };
-                      const cardColour = shift.status === "warning"
+                      const shownDuration = resizing?.id === shift.id ? resizing.duration : shift.duration;
+                      const badge = badgeFor(shift);
+                      const meta = badgeMeta[badge];
+                      const lockedMessage = `${statusLabelFor(shift)} shifts can't be moved or resized.`;
+                      const cardColour = badge === "cancelled"
+                        ? "border-[#b9bcb3] bg-[repeating-linear-gradient(135deg,#f6f6f2_0_8px,#eeefea_8px_16px)] text-[#8a8d84] opacity-80 [&_strong]:line-through"
+                        : badge === "draft"
+                        ? "border-[#9aa3ad] bg-[#f4f5f7] text-[#5f6672] [border-left-style:dashed]!"
+                        : shift.status === "warning"
                         ? shiftColourClasses.rose
                         : shift.status === "open"
                           ? shiftColourClasses.amber
-                          : shiftColourClasses[shift.colour] ?? shiftColourClasses.violet;
+                          : calendarLeadsWithWorker
+                            ? shiftColourClasses[colourFor(workerKey(shift))] ?? shiftColourClasses.violet
+                            : shiftColourClasses[shift.colour] ?? shiftColourClasses.violet;
                       return (
                       <button
                         type="button"
-                        draggable
+                        draggable={canEdit && !resizing}
                         key={shift.id}
-                        title="Click to edit shift"
+                        title={`${statusLabelFor(shift)} · ${shift.locked ? lockedMessage : canEdit ? "Click to edit · drag to move · drag the bottom edge to resize" : "Click for details"}`}
                         onClick={(event) => {
                           event.stopPropagation();
+                          if (suppressClickRef.current) return;
                           openEdit(shift.id);
                         }}
                         onDragStart={(event) => {
+                          if (resizingRef.current) {
+                            event.preventDefault();
+                            return;
+                          }
+                          if (shift.locked) {
+                            event.preventDefault();
+                            suppressNextClick();
+                            showToast(lockedMessage);
+                            return;
+                          }
                           event.dataTransfer.setData("shift-id", shift.id);
                           event.dataTransfer.effectAllowed = "move";
                           const preview = document.createElement("div");
@@ -678,23 +1245,52 @@ export function RosterPage({ createRequest = 0 }: { createRequest?: number }) {
                           setDraggingId("");
                           setDropPreview(null);
                         }}
-                        className={`shift-card [&[draggable=true]]:[cursor:grab] [position:absolute] [border:0] [border-left:3px_solid] [border-radius:7px] [padding:6px] [text-align:left] [overflow:hidden] [cursor:pointer] [&_strong]:[display:block] [&_strong]:[white-space:nowrap] [&_strong]:[overflow:hidden] [&_strong]:[text-overflow:ellipsis] [&_small]:[display:block] [&_small]:[white-space:nowrap] [&_small]:[overflow:hidden] [&_small]:[text-overflow:ellipsis] [&_b]:mr-1 [&_b]:font-extrabold [&_b]:uppercase [&_b]:tracking-wide [&_b]:opacity-70 [&_span]:[display:block] [&_span]:[white-space:nowrap] [&_span]:[overflow:hidden] [&_span]:[text-overflow:ellipsis] [&_strong]:[font-size:11px] [&_small]:[margin-top:3px] [&_small]:[font-size:11px] [&_span]:[margin-top:5px] [&_span]:[opacity:.7] [&_span]:[font-size:11px] [&_svg]:[position:absolute] [&_svg]:[right:5px] [&_svg]:[top:5px] [&.open]:[border-style:dashed] [&.open]:[box-shadow:inset_0_0_0_1px_#e5a557] [&.warning]:[box-shadow:inset_0_0_0_1px_#df657a] [&[draggable=true]:active]:[cursor:grabbing] [&_strong]:[font-size:11px] [&_small]:[font-size:11px] [&_span]:[font-size:11px] [&_strong]:[font-size:12px] [&_small]:[font-size:11px] [&_span]:[font-size:11px] [&.is-dragging]:[opacity:.45] [z-index:3] [cursor:grab] [&:active]:[cursor:grabbing] [&:hover::after]:[opacity:1] ${cardColour} ${shift.status} ${draggingId === shift.id ? "is-dragging" : ""}`}
+                        className={`shift-card [&[draggable=true]]:[cursor:grab] [position:absolute] [border:0] [border-left:3px_solid] [border-radius:7px] [padding:6px] [text-align:left] [overflow:hidden] [cursor:pointer] [&_strong]:[display:block] [&_strong]:[white-space:nowrap] [&_strong]:[overflow:hidden] [&_strong]:[text-overflow:ellipsis] [&_small]:[display:block] [&_small]:[white-space:nowrap] [&_small]:[overflow:hidden] [&_small]:[text-overflow:ellipsis] [&_b]:mr-1 [&_b]:font-extrabold [&_b]:uppercase [&_b]:tracking-wide [&_b]:opacity-70 [&_span]:[display:block] [&_span]:[white-space:nowrap] [&_span]:[overflow:hidden] [&_span]:[text-overflow:ellipsis] [&_strong]:[font-size:11px] [&_small]:[margin-top:3px] [&_small]:[font-size:11px] [&_span]:[margin-top:5px] [&_span]:[opacity:.7] [&_span]:[font-size:11px] [&_svg]:[position:absolute] [&_svg]:[right:5px] [&_svg]:[top:5px] [&.open]:[border-style:dashed] [&.open]:[box-shadow:inset_0_0_0_1px_#e5a557] [&.warning]:[box-shadow:inset_0_0_0_1px_#df657a] [&[draggable=true]:active]:[cursor:grabbing] [&_strong]:[font-size:11px] [&_small]:[font-size:11px] [&_span]:[font-size:11px] [&_strong]:[font-size:12px] [&_small]:[font-size:11px] [&_span]:[font-size:11px] [&.is-dragging]:[opacity:.45] [z-index:3] [cursor:grab] [&:active]:[cursor:grabbing] [&:hover::after]:[opacity:1] ${cardColour} ${badge === "draft" ? "draft" : shift.status} ${shift.locked ? "locked [&.locked[draggable]]:[cursor:not-allowed]" : ""} ${draggingId === shift.id ? "is-dragging" : ""}`}
                         style={{
                           top: `${shift.start * 56 + 2}px`,
-                          height: `${Math.max(52, shift.duration * 56 - 4)}px`,
+                          height: `${Math.max(52, shownDuration * 56 - 4)}px`,
                           left: `calc(${(lane.lane * 100) / lane.laneCount}% + 4px)`,
                           width: `calc(${100 / lane.laneCount}% - 8px)`,
+                          ...(resizing?.id === shift.id ? { zIndex: 30 } : {}),
                         }}
                       >
                         <strong>
                           {formatShiftTime(shift.start)}–
-                          {formatShiftTime(shift.start + shift.duration)}
+                          {formatShiftTime(shift.start + shownDuration)}
                         </strong>
-                        <small><b>Client</b>{shift.participant}</small>
-                        <small><b>SW</b>{shift.worker}</small>
-                        <span>{shift.service}</span>
-                        {shift.status === "warning" && (
+                        {shownDuration >= 1.5 ? (
+                          <em className={`mb-0.5 mt-1 inline-flex max-w-full items-center gap-1 rounded px-1.5 text-[10px] font-bold not-italic leading-4 ${meta.pill}`}>
+                            {badge === "in_progress" && <i className="size-1.5 shrink-0 animate-pulse rounded-full bg-current" />}
+                            {badgeLabelFor(shift)}
+                          </em>
+                        ) : badge !== "review" && (
+                          // Short blocks: a status dot in the corner; the full label is in the tooltip.
+                          <em aria-label={statusLabelFor(shift)} className={`absolute right-1.5 top-1.5 size-2 rounded-full ${meta.dot} ${badge === "in_progress" ? "animate-pulse" : ""}`} />
+                        )}
+                        {calendarLeadsWithWorker ? <><small><b>SW</b>{shift.worker}</small><small><b>Client</b>{shift.participant}</small></> : <><small><b>Client</b>{shift.participant}</small><small><b>SW</b>{shift.worker}</small></>}
+                        {live?.markers?.[shift.id]?.warning && <em title={live.markers[shift.id]!.warning} aria-label={live.markers[shift.id]!.warning} className="mt-0.5 block truncate rounded bg-[#fdf1d8] px-1 text-[10px] font-bold not-italic leading-4 text-[#8a5a00]">⚠ {live.markers[shift.id]!.warning}</em>}
+                        <span>{live?.markers?.[shift.id]?.repeats ? <><span aria-label="Repeats" title={live.markers[shift.id]!.repeats} className="m-0! inline! opacity-100! text-ink">↻ </span>{shift.service}</> : shift.service}</span>
+                        {badge === "review" && (
                           <AlertTriangle size={12} />
+                        )}
+                        {canEdit && (
+                          <i
+                            aria-hidden="true"
+                            className={`resize-handle absolute inset-x-0 bottom-0 z-10 h-2 ${shift.locked ? "cursor-not-allowed" : "cursor-ns-resize"} after:absolute after:bottom-[3px] after:left-1/2 after:h-[3px] after:w-6 after:-translate-x-1/2 after:rounded-full after:bg-current after:opacity-0 after:transition-opacity hover:after:opacity-40`}
+                            onMouseDown={(event) => {
+                              // Prevent the card's native drag from starting on the resize edge.
+                              event.preventDefault();
+                              event.stopPropagation();
+                            }}
+                            onClick={(event) => event.stopPropagation()}
+                            onPointerDown={(event) => {
+                              if (!shift.locked) return startResize(event, shift);
+                              event.preventDefault();
+                              event.stopPropagation();
+                              suppressNextClick();
+                              showToast(lockedMessage);
+                            }}
+                          />
                         )}
                       </button>
                       );
@@ -704,7 +1300,8 @@ export function RosterPage({ createRequest = 0 }: { createRequest?: number }) {
             </div>
           </div>
         </article>
-        {view === "Fortnight" && horizontalScroll.left && (
+        </div>
+        {layout === "Calendar" && view === "Fortnight" && horizontalScroll.left && (
           <button
             type="button"
             aria-label="Scroll roster left"
@@ -714,7 +1311,7 @@ export function RosterPage({ createRequest = 0 }: { createRequest?: number }) {
             <ChevronRight className="rotate-180" size={20} />
           </button>
         )}
-        {view === "Fortnight" && horizontalScroll.right && (
+        {layout === "Calendar" && view === "Fortnight" && horizontalScroll.right && (
           <button
             type="button"
             aria-label="Scroll roster right"
@@ -725,91 +1322,30 @@ export function RosterPage({ createRequest = 0 }: { createRequest?: number }) {
           </button>
         )}
         </div>
-        <aside className="roster-insight [border:1px_solid_var(--border)] [border-radius:14px] [background:white] [overflow:hidden] [padding:17px] max-[1250px]:[display:grid] max-[1250px]:[grid-template-columns:repeat(3,1fr)] max-[1250px]:[gap:12px] max-[1250px]:[&_.insight-heading]:[grid-column:1/-1]">
-          <div className="insight-heading [display:flex] [align-items:center] [gap:8px] [&>span]:[width:31px] [&>span]:[height:31px] [&>span]:[border-radius:9px] [&>span]:[display:grid] [&>span]:[place-items:center] [&>span]:[background:#f0f5fa] [&>span]:[color:#386590] [&_strong]:[display:block] [&_small]:[display:block] [&_strong]:[font:700_10.5px_var(--font-sans)] [&_small]:[margin-top:3px] [&_small]:[color:#72756d] [&_small]:[font-size:11px] [&_strong]:[font-size:14px] [&_small]:[font-size:12px]">
-            <span>
-              <Sparkles size={17} />
-            </span>
-            <div>
-              <strong>Roster intelligence</strong>
-              <small>Coverage and margin guard</small>
-            </div>
-          </div>
-          <div className="health-score my-4 overflow-hidden rounded-xl border border-[#dce8f5] bg-white max-[1250px]:m-0">
-            <div className="flex items-center justify-between border-b border-[#e5eef8] px-4 py-3.5">
-              <div className="flex items-center gap-3" aria-label="Roster health score: 92 out of 100">
-                <div className="relative grid size-16 place-items-center rounded-full bg-[conic-gradient(#2ca77c_0_92%,#e3e5ec_92%_100%)] shadow-[0_5px_16px_rgba(44,167,124,.15)] before:absolute before:inset-1.5 before:rounded-full before:bg-white">
-                  <strong className="relative z-10 font-display text-[22px] leading-none font-bold tracking-[-.05em] text-[#242c38]">92</strong>
-                </div>
-                <span className="text-[11px] font-semibold text-[#72756d]">Health score</span>
-              </div>
-              <span className="rounded-md bg-[#e5f6ef] px-2 py-1 text-[11px] font-bold text-[#23785c]">Strong</span>
-            </div>
-            <div className="px-4 py-4">
-              <strong className="block text-[14px] leading-snug text-[#2c333e]">Roster health is on track</strong>
-              <p className="mt-1.5 text-[11px] leading-[1.55] text-[#797987]">
-                Coverage, worker matching and shift continuity are performing well.
-              </p>
-              <button onClick={() => setToast("Roster health: 94% coverage, no double bookings, one overtime warning and three recommended matches.")} className="mt-3 inline-flex items-center gap-1 border-0 bg-transparent p-0 text-[11px] font-medium text-[#1d4ed8] hover:text-[#1e40af]">View health details <ArrowRight className="size-3" /></button>
-            </div>
-          </div>
-          <div className="roster-action [padding:11px_0] [display:grid] [grid-template-columns:30px_1fr] [gap:8px] [border-bottom:1px_solid_#dddfd7] [&>span]:[width:30px] [&>span]:[height:30px] [&>span]:[border-radius:8px] [&>span]:[display:grid] [&>span]:[place-items:center] [&>span.amber]:[background:#fff1df] [&>span.amber]:[color:#a96829] [&>span.rose]:[background:#ffe9ed] [&>span.rose]:[color:#b54d61] [&_strong]:[display:block] [&_small]:[display:block] [&_strong]:[font-size:11px] [&_small]:[margin-top:3px] [&_small]:[color:#9999a6] [&_small]:[font-size:11px] [&_button]:[margin-top:6px] [&_button]:[border:0] [&_button]:[padding:0] [&_button]:[background:transparent] [&_button]:[color:#4f88ca] [&_button]:[display:flex] [&_button]:[gap:4px] [&_button]:[align-items:center] [&_button]:[font-size:11px] [&_button]:[font-weight:700] [&_strong]:[font-size:14px] [&_small]:[font-size:12px] [&_button]:[font-size:12px]">
-            <span className="amber">
-              <UsersRound size={16} />
-            </span>
-            <div>
-              <strong>Fill Tuesday open shift</strong>
-              <small>Lucas Brown · 3 recommended workers</small>
-              <button onClick={() => setCreateOpen(true)}>
-                Review matches <ArrowRight size={13} />
-              </button>
-            </div>
-          </div>
-          <div className="roster-action [padding:11px_0] [display:grid] [grid-template-columns:30px_1fr] [gap:8px] [border-bottom:1px_solid_#dddfd7] [&>span]:[width:30px] [&>span]:[height:30px] [&>span]:[border-radius:8px] [&>span]:[display:grid] [&>span]:[place-items:center] [&>span.amber]:[background:#fff1df] [&>span.amber]:[color:#a96829] [&>span.rose]:[background:#ffe9ed] [&>span.rose]:[color:#b54d61] [&_strong]:[display:block] [&_small]:[display:block] [&_strong]:[font-size:11px] [&_small]:[margin-top:3px] [&_small]:[color:#9999a6] [&_small]:[font-size:11px] [&_button]:[margin-top:6px] [&_button]:[border:0] [&_button]:[padding:0] [&_button]:[background:transparent] [&_button]:[color:#4f88ca] [&_button]:[display:flex] [&_button]:[gap:4px] [&_button]:[align-items:center] [&_button]:[font-size:11px] [&_button]:[font-weight:700] [&_strong]:[font-size:14px] [&_small]:[font-size:12px] [&_button]:[font-size:12px]">
-            <span className="rose">
-              <TriangleAlert size={16} />
-            </span>
-            <div>
-              <strong>Potential overtime</strong>
-              <small>Liam reaches 38 hours on Sunday.</small>
-              <button
-                onClick={() => {
-                  setSelectedDay(6);
-                  setView("Day");
-                }}
-              >
-                Review shift <ArrowRight size={13} />
-              </button>
-            </div>
-          </div>
-          <div className="margin-preview [margin-top:16px] [padding:12px] [border-radius:10px] [background:#f6f9fd] [&>div]:[display:flex] [&>div]:[justify-content:space-between] [&>div]:[padding:5px_0] [&>div]:[color:#888897] [&>div]:[font-size:11px] [&_strong]:[color:#3c434d] [&_.total]:[margin-top:5px] [&_.total]:[padding-top:9px] [&_.total]:[border-top:1px_solid_#dbe7f4] [&_.total_strong]:[color:#25805f] [&_.total_strong]:[font-size:11px] max-[1250px]:[margin:0] [&>div]:[font-size:12px]">
-            <div>
-              <span>Expected revenue</span>
-              <strong>$48,240</strong>
-            </div>
-            <div>
-              <span>Direct labour</span>
-              <strong>$31,080</strong>
-            </div>
-            <div className="total">
-              <span>Gross margin</span>
-              <strong>35.6%</strong>
-            </div>
-          </div>
-        </aside>
       </div>
+      {(() => {
+        // Toasts and the live editor must live inside the full-screen element to stay visible while expanded.
+        const floating = (
+          <>
+            {live?.overlay}
       {toast && (
-        <div className="action-toast [position:fixed] [right:28px] [bottom:28px] [z-index:110] [padding:13px_16px] [border-radius:10px] [background:#212a37] [color:white] [display:flex] [align-items:center] [gap:9px] [font-size:11px] [box-shadow:0_15px_45px_rgba(25,22,40,.25)] [&_svg]:[width:17px] [&_svg]:[color:#68d1a9] [&.error]:[background:#9f3045] [&.error_svg]:[color:#ffd7de]">
-          <CheckCircle2 />
-          {toast}
-        </div>
-      )}
-      {errorToast && (
-        <div className="action-toast [position:fixed] [right:28px] [bottom:28px] [z-index:110] [padding:13px_16px] [border-radius:10px] [background:#212a37] [color:white] [display:flex] [align-items:center] [gap:9px] [font-size:11px] [box-shadow:0_15px_45px_rgba(25,22,40,.25)] [&_svg]:[width:17px] [&_svg]:[color:#68d1a9] [&.error]:[background:#9f3045] [&.error_svg]:[color:#ffd7de] error">
-          <AlertTriangle />
-          {errorToast}
-        </div>
-      )}
+              <div className="action-toast [position:fixed] [right:28px] [bottom:28px] [z-index:110] [padding:13px_16px] [border-radius:10px] [background:#212a37] [color:white] [display:flex] [align-items:center] [gap:9px] [font-size:11px] [box-shadow:0_15px_45px_rgba(25,22,40,.25)] [&_svg]:[width:17px] [&_svg]:[color:#68d1a9] [&.error]:[background:#9f3045] [&.error_svg]:[color:#ffd7de]">
+                <CheckCircle2 />
+                {toast}
+              </div>
+            )}
+            {errorToast && (
+              <div className="action-toast [position:fixed] [right:28px] [bottom:28px] [z-index:110] [padding:13px_16px] [border-radius:10px] [background:#212a37] [color:white] [display:flex] [align-items:center] [gap:9px] [font-size:11px] [box-shadow:0_15px_45px_rgba(25,22,40,.25)] [&_svg]:[width:17px] [&_svg]:[color:#68d1a9] [&.error]:[background:#9f3045] [&.error_svg]:[color:#ffd7de] error">
+                <AlertTriangle />
+                {errorToast}
+              </div>
+            )}
+          </>
+        );
+        return isRosterFullscreen && rosterFullscreenRef.current
+          ? createPortal(floating, rosterFullscreenRef.current)
+          : floating;
+      })()}
       {createOpen && (() => {
         const editor = (
           <ShiftEditor
