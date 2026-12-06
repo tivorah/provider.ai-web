@@ -25,6 +25,7 @@ const screensFor: Record<string, string[]> = {
   participants: ["participants", "participant-record"], participant_plans: ["participant-record", "participants"], participant_notes: ["participant-record"], participant_documents: ["participant-record"],
   worker_availability: ["availability", "availability-warnings"], worker_availability_set: ["availability", "availability-warnings"], worker_leave: ["availability", "availability-warnings"],
   candidates: ["candidates", "job-analysis"], candidate_assessments: ["candidates", "job-analysis"],
+  tasks: ["dashboard", "notifications"], appointments: ["dashboard", "notifications"],
 };
 /** Everything a missed message could have touched, re-read after the stream was down. */
 const everyScreen = [...new Set(Object.values(screensFor).flat()), "notifications"];

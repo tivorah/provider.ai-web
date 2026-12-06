@@ -1,4 +1,4 @@
-import type { DashboardInsights, DashboardLayoutItem, WorkerCredential, CredentialKind, AccessCatalogue, AccessMember, CreatedInvitation, CustomRole, InvitationPreview, Paged, PendingInvitation, PermissionMap, Role, ShiftNote, ShiftNoteSource, ShiftNoteStatus, Wellbeing, AgreementStatus, Candidate, CandidateStage, DashboardData, DocumentCategory, FinanceSnapshot, Job, NoteCategory, NotificationFeed, Participant, ParticipantContact, ParticipantDocument, ParticipantNote, ParticipantPlan, ParticipantRecord, PlanManagement, Principal, ServiceAgreement, Shift, Worker, XeroConnection, ApplySettings, CandidateDocument } from "./types";
+import type { DashboardInsights, DashboardLayoutItem, AppointmentInput, PlannerAppointment, PlannerTask, TaskInput, WorkerCredential, CredentialKind, AccessCatalogue, AccessMember, CreatedInvitation, CustomRole, InvitationPreview, Paged, PendingInvitation, PermissionMap, Role, ShiftNote, ShiftNoteSource, ShiftNoteStatus, Wellbeing, AgreementStatus, Candidate, CandidateStage, DashboardData, DocumentCategory, FinanceSnapshot, Job, NoteCategory, NotificationFeed, Participant, ParticipantContact, ParticipantDocument, ParticipantNote, ParticipantPlan, ParticipantRecord, PlanManagement, Principal, ServiceAgreement, Shift, Worker, XeroConnection, ApplySettings, CandidateDocument } from "./types";
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string, public fields?: Record<string, string[]>) { super(message); }
@@ -337,6 +337,11 @@ export const liveApi = {
   saveDashboardLayout: (widgets: DashboardLayoutItem[]) => request<{ data: { widgets: DashboardLayoutItem[] } }>("/v1/dashboard/layout", { method: "PUT", body: JSON.stringify({ widgets }) }).then((result) => result.data),
   postAnnouncement: (input: { title: string; body: string; pinned: boolean }) => request<{ data: NonNullable<DashboardInsights["announcements"]>[number] }>("/v1/dashboard/announcements", { method: "POST", body: JSON.stringify(input) }).then((result) => result.data),
   removeAnnouncement: (id: string) => request<void>(`/v1/dashboard/announcements/${id}`, { method: "DELETE" }),
+  addTask: (input: TaskInput & { title: string }) => request<{ data: PlannerTask }>("/v1/dashboard/tasks", { method: "POST", body: JSON.stringify(input) }).then((result) => result.data),
+  updateTask: (id: string, input: TaskInput) => request<{ data: PlannerTask }>(`/v1/dashboard/tasks/${id}`, { method: "PATCH", body: JSON.stringify(input) }).then((result) => result.data),
+  removeTask: (id: string) => request<void>(`/v1/dashboard/tasks/${id}`, { method: "DELETE" }),
+  bookAppointment: (input: AppointmentInput & { title: string; startsAt: string }) => request<{ data: PlannerAppointment }>("/v1/dashboard/appointments", { method: "POST", body: JSON.stringify(input) }).then((result) => result.data),
+  updateAppointment: (id: string, input: AppointmentInput) => request<{ data: PlannerAppointment }>(`/v1/dashboard/appointments/${id}`, { method: "PATCH", body: JSON.stringify(input) }).then((result) => result.data),
   workerCredentials: (employeeId: string) => request<{ data: { credentials: WorkerCredential[]; dates: { dateOfBirth?: string; nextReviewOn?: string }; kinds: CredentialKind[] } }>(`/v1/employees/${employeeId}/credentials`).then((result) => result.data),
   addCredential: (employeeId: string, input: { kind: CredentialKind; label?: string; reference?: string | null; issuedOn?: string | null; expiresOn?: string | null }) => request<{ data: WorkerCredential }>(`/v1/employees/${employeeId}/credentials`, { method: "POST", body: JSON.stringify(input) }).then((result) => result.data),
   updateCredential: (id: string, input: { kind?: CredentialKind; label?: string; reference?: string | null; issuedOn?: string | null; expiresOn?: string | null }) => request<{ data: WorkerCredential }>(`/v1/credentials/${id}`, { method: "PATCH", body: JSON.stringify(input) }).then((result) => result.data),
@@ -389,7 +394,7 @@ export const liveApi = {
   xeroSync: () => request<{ data: XeroConnection }>("/v1/integrations/xero/sync", { method: "POST" }).then((result) => result.data),
   xeroDisconnect: () => request<void>("/v1/integrations/xero", { method: "DELETE" })
   ,finance: () => request<{ data: FinanceSnapshot }>("/v1/finance").then((result) => result.data),
-  notifications: () => request<{ data: NotificationFeed }>("/v1/notifications").then((result) => result.data),
+  notifications: () => request<{ data: NotificationFeed }>(`/v1/notifications?tz=${encodeURIComponent(viewerTimeZone())}`).then((result) => result.data),
   markNotificationsRead: (ids: string[]) => request<void>("/v1/notifications/read", { method: "POST", body: JSON.stringify({ ids }) }),
   assistantStatus: () => request<{ data: { enabled: boolean; tidy?: { general: boolean; notes: boolean } } }>("/v1/assistant/status").then((result) => result.data),
   /** Clean up typed or dictated text without changing what it says. Nothing is saved by this call. */

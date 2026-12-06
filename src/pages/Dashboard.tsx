@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import {
-  AlertCircle, ArrowRight, ArrowUpRight, CalendarDays, CalendarPlus, Check, CircleDollarSign, Clock3,
-  Cake, CalendarClock, ClipboardCheck, FileText, FileWarning, Gauge, LayoutGrid, Megaphone, NotebookPen, RefreshCw, ShieldCheck, Sparkles, UserPlus, UsersRound, type LucideIcon,
+  AlertCircle, ArrowRight, ArrowUpRight, CalendarCheck2, CalendarDays, CalendarPlus, Check, CircleDollarSign, Clock3,
+  Cake, CalendarClock, ClipboardCheck, FileText, FileWarning, Gauge, LayoutGrid, ListChecks, Megaphone, NotebookPen, RefreshCw, ShieldCheck, Sparkles, UserPlus, UsersRound, type LucideIcon,
 } from "lucide-react";
 import { useState, type CSSProperties } from "react";
 import { api, isMockMode } from "../api";
@@ -13,6 +13,7 @@ import { DashboardSkeleton } from "../features/dashboard";
 import { AiCreditsWidget } from "../features/ai-usage/AiCredits";
 import { Announcements, Celebrations, ExpiringDocuments, Onboarding, ParticipantCompliance, PlansEnding, Reviews, TeamSnapshot, tileColumns, WorkerCompliance } from "../features/dashboard/InsightWidgets";
 import { WidgetBoard, type BoardWidget } from "../features/dashboard/WidgetBoard";
+import { AppointmentsWidget, TasksWidget } from "../features/dashboard/PlannerWidgets";
 import type { DashboardData, Page } from "../types";
 
 // Times are shown in the viewer's own time zone, matching the roster board.
@@ -179,6 +180,10 @@ export function Dashboard() {
           )}
         </article>
     ) },
+    ...(data.planner ? [
+      { id: "tasks", title: "Tasks", description: "Your to-do list, and tasks for the team", icon: ListChecks, size: "medium" as const, content: <TasksWidget planner={data.planner} /> },
+      { id: "appointments", title: "Appointments", description: "Meetings, plan reviews and visits in the next two weeks", icon: CalendarCheck2, size: "medium" as const, content: <AppointmentsWidget planner={data.planner} /> },
+    ] : []),
     ...(insights?.counts && Object.values(insights.counts).some((value) => value !== undefined) ? [{ id: "team-snapshot", title: "Team snapshot", description: "Active staff, participants, incidents and expired documents", icon: UsersRound, size: "large" as const, content: <TeamSnapshot counts={insights.counts} /> }] : []),
     ...(insights?.announcements ? [{ id: "announcements", title: "Announcements", description: "Updates from the business to the team", icon: Megaphone, size: "medium" as const, content: <Announcements items={insights.announcements} canPost={Boolean(data.canAnnounce)} /> }] : []),
     ...(insights?.expiring ? [{ id: "expiring", title: "Expiring documents", description: "Worker checks and certificates running out", icon: FileWarning, size: "medium" as const, content: <ExpiringDocuments items={insights.expiring} /> }] : []),

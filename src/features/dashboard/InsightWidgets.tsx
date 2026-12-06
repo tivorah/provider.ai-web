@@ -17,10 +17,10 @@ const navigate = (detail: Page) => window.dispatchEvent(new CustomEvent("provide
 const avatarTones = ["bg-[#fee1c9] text-[#9a3712]", "bg-[#dbeafe] text-[#1a5f9c]", "bg-[#ede9fe] text-[#6d3fb0]", "bg-[#fce7f3] text-[#a8326b]", "bg-[#fef3c7] text-[#8a6a12]"];
 const avatarTone = (name: string) => avatarTones[[...name].reduce((sum, char) => sum + char.charCodeAt(0), 0) % avatarTones.length];
 const initials = (name: string) => name.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
-const shortDate = new Intl.DateTimeFormat("en-AU", { weekday: "short", day: "numeric", month: "short" });
+export const shortDate = new Intl.DateTimeFormat("en-AU", { weekday: "short", day: "numeric", month: "short" });
 const longDate = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", year: "numeric" });
-const asDate = (day: string) => new Date(`${day}T12:00:00`);
-const when = (days: number) => (days === 0 ? "Today" : days === 1 ? "Tomorrow" : days === -1 ? "Yesterday" : days < 0 ? `${-days} days ago` : `In ${days} days`);
+export const asDate = (day: string) => new Date(`${day}T12:00:00`);
+export const when = (days: number) => (days === 0 ? "Today" : days === 1 ? "Tomorrow" : days === -1 ? "Yesterday" : days < 0 ? `${-days} days ago` : `In ${days} days`);
 
 /** The dashboard's card: white, rounded, a title with a one-line explanation, and an optional action. */
 /** Tile rows fill the width: the column count follows how many tiles there are (up to four). */
@@ -41,7 +41,7 @@ export function WidgetCard({ title, subtitle, action, count, children }: { title
   );
 }
 
-function Empty({ icon: Icon, title, copy, good = false }: { icon: LucideIcon; title: string; copy: string; good?: boolean }) {
+export function Empty({ icon: Icon, title, copy, good = false }: { icon: LucideIcon; title: string; copy: string; good?: boolean }) {
   return (
     <div className="px-6 pb-8 pt-4 text-center">
       <span className={`mx-auto grid size-11 place-items-center rounded-full ${good ? "bg-[#e3f5ec] text-[#16815e]" : "bg-[#f4f7f5] text-muted"}`}><Icon className="size-5" /></span>
@@ -52,7 +52,7 @@ function Empty({ icon: Icon, title, copy, good = false }: { icon: LucideIcon; ti
 }
 
 /** A list that shows five rows, with "Show all" under it like Needs attention. */
-function Rows<T>({ items, render, limit = 5 }: { items: T[]; render: (item: T) => ReactNode; limit?: number }) {
+export function Rows<T>({ items, render, limit = 5 }: { items: T[]; render: (item: T) => ReactNode; limit?: number }) {
   const [all, setAll] = useState(false);
   return (
     <>
@@ -62,8 +62,8 @@ function Rows<T>({ items, render, limit = 5 }: { items: T[]; render: (item: T) =
   );
 }
 
-const rowClass = "group grid grid-cols-[36px_1fr_auto] items-center gap-3 rounded-xl border border-transparent p-3 transition-colors hover:border-line hover:bg-[#faf9f8]";
-const Avatar = ({ name }: { name: string }) => <span className={`grid size-9 place-items-center rounded-full text-[11px] font-semibold ${avatarTone(name)}`}>{initials(name)}</span>;
+export const rowClass = "group grid grid-cols-[36px_1fr_auto] items-center gap-3 rounded-xl border border-transparent p-3 transition-colors hover:border-line hover:bg-[#faf9f8]";
+export const Avatar = ({ name }: { name: string }) => <span className={`grid size-9 place-items-center rounded-full text-[11px] font-semibold ${avatarTone(name)}`}>{initials(name)}</span>;
 const OpenButton = ({ page, label = "Open" }: { page: Page; label?: string }) => <button onClick={() => navigate(page)} className="secondary-button">{label}<ArrowUpRight size={15} /></button>;
 
 // ── Team snapshot: the same tinted tiles as the headline numbers ─────────────

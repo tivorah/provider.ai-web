@@ -97,11 +97,31 @@ export interface DashboardData {
   week?: Array<{ date: string; total: number; open: number }>;
   /** Extra widget data; each part is present only when the role can see the records behind it. */
   insights?: DashboardInsights;
+  /** Tasks and appointments for the Tasks and Appointments widgets (absent until the database has them). */
+  planner?: DashboardPlanner;
   /** This person's saved widget layout, when they have arranged one. */
   layout?: DashboardLayoutItem[];
   canAnnounce?: boolean;
 }
 export type WidgetSize = "small" | "medium" | "large";
+export interface PlannerTask {
+  id: string; title: string; notes?: string; dueOn?: string; assigneeId?: string; assigneeName?: string; participantId?: string; participantName?: string;
+  createdById?: string; createdByName: string; doneAt?: string; doneByName?: string; createdAt: string;
+}
+export type AppointmentKind = "meeting" | "plan_review" | "medical" | "home_visit" | "interview" | "training" | "other";
+export interface PlannerAppointment {
+  id: string; title: string; kind: AppointmentKind; startsAt: string; endsAt?: string; location?: string; participantId?: string; participantName?: string;
+  attendeeId?: string; attendeeName?: string; notes?: string; status: "scheduled" | "done" | "cancelled"; createdById?: string; createdByName: string; createdAt: string;
+}
+export interface DashboardPlanner {
+  tasks: PlannerTask[]; appointments: PlannerAppointment[];
+  /** Managers give out tasks, see the team's and book appointments. */
+  canPlan: boolean; me: string;
+  /** Who tasks and appointments can be given to (managers only), and participants to link (when the role can read them). */
+  people: Array<{ id: string; name: string }>; participants: Array<{ id: string; name: string }>;
+}
+export interface TaskInput { title?: string; notes?: string | null; dueOn?: string | null; assigneeId?: string | null; participantId?: string | null; done?: boolean }
+export interface AppointmentInput { title?: string; kind?: AppointmentKind; startsAt?: string; endsAt?: string | null; location?: string | null; participantId?: string | null; attendeeId?: string | null; notes?: string | null; status?: PlannerAppointment["status"] }
 export interface DashboardLayoutItem { id: string; size?: WidgetSize }
 export interface ComplianceRow { name: string; percent: number; missing: string[]; status: string; employeeId?: string; participantId?: string }
 export interface DashboardInsights {
@@ -148,5 +168,5 @@ export interface Worker { id: string; firstName: string; lastName: string; email
 export interface Shift { id: string; participantId: string; participantName: string; employeeId?: string; workerName?: string; startsAt: string; endsAt: string; status: "draft" | "published" | "in_progress" | "completed" | "cancelled"; location: string; notes: string; completionNote?: string; clockedInAt?: string; clockedOutAt?: string; updatedAt?: string; /** The repeating schedule it was made from, and the date it stands for. */ scheduleId?: string; occursOn?: string; }
 export interface FinanceSnapshot { invoices: Array<{ id: string; participant: string; payer: string; period: string; amount: number; status: string; items: number }>; payroll: Array<{ id: string; employee: string; classification: string; ordinaryHours: number; overtimeHours: number; penaltyHours: number; allowances: number; grossPay: number; tax: number; superannuation: number; deductions: number; netPay: number; leaveHours: number; status: string }>; payPeriod?: { id: string; periodStart: string; periodEnd: string; paymentDate: string; status: string }; }
 /** A notification derived by the API from workspace data the signed-in role may see. `id` changes when the underlying facts change. */
-export interface AppNotification { id: string; kind: "roster" | "finance" | "workforce" | "bots" | "incidents" | "homes" | "leads"; severity: "info" | "warning" | "urgent"; title: string; detail: string; page: "roster" | "finance" | "people" | "notes" | "shifts" | "bots" | "incidents" | "homes" | "leads" | "settings"; at: string; read: boolean; }
+export interface AppNotification { id: string; kind: "roster" | "finance" | "workforce" | "bots" | "incidents" | "homes" | "leads" | "tasks"; severity: "info" | "warning" | "urgent"; title: string; detail: string; page: "dashboard" | "roster" | "finance" | "people" | "notes" | "shifts" | "bots" | "incidents" | "homes" | "leads" | "settings"; at: string; read: boolean; }
 export interface NotificationFeed { items: AppNotification[]; unread: number; }
