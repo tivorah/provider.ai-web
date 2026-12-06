@@ -27,7 +27,7 @@ export function PersonTab({
   if (tab === "Onboarding")
     return (
       <div className="person-tab-content [padding:24px_30px] [&>.drawer-section-head]:[padding-bottom:5px] [padding:20px_24px] [display:grid] [gap:14px] [&>section]:[padding:16px] [&>section]:[border:1px_solid_var(--border)] [&>section]:[border-radius:12px] [&>section]:[background:white]">
-        <div className="onboarding-banner [padding:17px] [border-radius:13px] [background:linear-gradient(135deg,#f1f8ff,#f3f3ef)] [display:grid] [grid-template-columns:42px_1fr_auto] [gap:12px] [align-items:center] [&>span]:[width:42px] [&>span]:[height:42px] [&>span]:[border-radius:11px] [&>span]:[display:grid] [&>span]:[place-items:center] [&>span]:[color:#386590] [&>span]:[background:white] [&_h3]:[margin:0] [&_p]:[margin:0] [&_h3]:[font:700_14px_var(--font-sans)] [&_p]:[margin-top:4px] [&_p]:[color:#777486] [&_p]:[font-size:11px] [&_p]:[line-height:1.45] max-[760px]:[grid-template-columns:42px_1fr] max-[760px]:[&_button]:[grid-column:2] [&_h3]:[font-size:17px] [&_p]:[font-size:13px]">
+        <div className="onboarding-banner [padding:17px] [border-radius:13px] bg-[#f4f6f5] border border-line [display:grid] [grid-template-columns:42px_1fr_auto] [gap:12px] [align-items:center] [&>span]:[width:42px] [&>span]:[height:42px] [&>span]:[border-radius:11px] [&>span]:[display:grid] [&>span]:[place-items:center] [&>span]:[color:var(--color-ink)] [&>span]:[background:white] [&_h3]:[margin:0] [&_p]:[margin:0] [&_h3]:[font:700_14px_var(--font-sans)] [&_p]:[margin-top:4px] [&_p]:[color:#7e7f7b] [&_p]:[font-size:11px] [&_p]:[line-height:1.45] max-[760px]:[grid-template-columns:42px_1fr] max-[760px]:[&_button]:[grid-column:2] [&_h3]:[font-size:17px] [&_p]:[font-size:13px]">
           <span>
             <UserCheck />
           </span>
@@ -51,7 +51,7 @@ export function PersonTab({
             {inviteSent ? "Invite resent" : "Send portal invite"}
           </button>
         </div>
-        <div className="onboarding-progress [padding:14px_2px] [display:flex] [align-items:center] [gap:12px] [&_div]:[min-width:75px] [&_strong]:[display:block] [&_small]:[display:block] [&_strong]:[font:700_18px_var(--font-sans)] [&_small]:[color:#9292a1] [&_small]:[font-size:11px] [&>i]:[height:7px] [&>i]:[flex:1] [&>i]:[border-radius:5px] [&>i]:[background:#e2ebf6] [&>i]:[overflow:hidden] [&_b]:[display:block] [&_b]:[height:100%] [&_b]:[border-radius:inherit] [&_b]:[background:#599ce8]">
+        <div className="onboarding-progress [padding:14px_2px] [display:flex] [align-items:center] [gap:12px] [&_div]:[min-width:75px] [&_strong]:[display:block] [&_small]:[display:block] [&_strong]:[font:700_18px_var(--font-sans)] [&_small]:[color:#9a9b98] [&_small]:[font-size:11px] [&>i]:[height:7px] [&>i]:[flex:1] [&>i]:[border-radius:5px] [&>i]:[background:#eceeed] [&>i]:[overflow:hidden] [&_b]:[display:block] [&_b]:[height:100%] [&_b]:[border-radius:inherit] [&_b]:[background:var(--color-brand-400)]">
           <div>
             <strong>{approved ? "100%" : `${person.readiness}%`}</strong>
             <small>Completed</small>
@@ -61,7 +61,7 @@ export function PersonTab({
           </i>
         </div>
         {onboardingChecklist.map((item, index) => (
-          <div className="onboarding-item [grid-template-columns:34px_1fr_auto] [padding:13px_4px] [border-top:1px_solid_var(--border)] [display:grid] [grid-template-columns:31px_1fr_auto] [gap:10px] [align-items:center] [&>span]:[width:29px] [&>span]:[height:29px] [&>span]:[border-radius:8px] [&>span]:[display:grid] [&>span]:[place-items:center] [&>span.done]:[color:#247f5f] [&>span.done]:[background:#e8f7f1] [&>span.waiting]:[color:#a86729] [&>span.waiting]:[background:#fff1df] [&_svg]:[width:15px] [&_strong]:[display:block] [&_small]:[display:block] [&_strong]:[font-size:11px] [&_small]:[margin-top:4px] [&_small]:[color:#9292a1] [&_small]:[font-size:11px] [&_button]:[border:0] [&_button]:[background:transparent] [&_button]:[color:#386590] [&_button]:[font-size:11px] [&_button]:[font-weight:700] [&_strong]:[font-size:14px] [&_small]:[font-size:12.5px]" key={item}>
+          <div className="onboarding-item [grid-template-columns:34px_1fr_auto] [padding:13px_4px] [border-top:1px_solid_var(--border)] [display:grid] [grid-template-columns:31px_1fr_auto] [gap:10px] [align-items:center] [&>span]:[width:29px] [&>span]:[height:29px] [&>span]:[border-radius:8px] [&>span]:[display:grid] [&>span]:[place-items:center] [&>span.done]:[color:#247f5f] [&>span.done]:[background:#e8f7f1] [&>span.waiting]:[color:#a86729] [&>span.waiting]:[background:#fff1df] [&_svg]:[width:15px] [&_strong]:[display:block] [&_small]:[display:block] [&_strong]:[font-size:11px] [&_small]:[margin-top:4px] [&_small]:[color:#9a9b98] [&_small]:[font-size:11px] [&_button]:[border:0] [&_button]:[background:transparent] [&_button]:[color:var(--color-ink)] [&_button]:[font-size:11px] [&_button]:[font-weight:700] [&_strong]:[font-size:14px] [&_small]:[font-size:12.5px]" key={item}>
             <span className={index < 4 || approved ? "done" : "waiting"}>
               {index < 4 || approved ? <Check /> : <Clock3 />}
             </span>
@@ -78,7 +78,7 @@ export function PersonTab({
             </button>
           </div>
         ))}
-        <div className="onboarding-actions [padding-top:15px] [border-top:1px_solid_var(--border)] [display:flex] [align-items:center] [justify-content:space-between] [gap:12px] [&_small]:[color:#72756d] [&_small]:[font-size:11px] [&_small]:[font-size:12.5px]">
+        <div className="onboarding-actions [padding-top:15px] [border-top:1px_solid_var(--border)] [display:flex] [align-items:center] [justify-content:space-between] [gap:12px] [&_small]:[color:#6b7483] [&_small]:[font-size:11px] [&_small]:[font-size:12.5px]">
           <small>
             {inviteSent
               ? "Portal invitation sent to the employee’s private email."
@@ -98,7 +98,7 @@ export function PersonTab({
   if (tab === "Credentials")
     return (
       <div className="person-tab-content [padding:24px_30px] [&>.drawer-section-head]:[padding-bottom:5px] [padding:20px_24px] [display:grid] [gap:14px] [&>section]:[padding:16px] [&>section]:[border:1px_solid_var(--border)] [&>section]:[border-radius:12px] [&>section]:[background:white]">
-        <div className="drawer-section-head [display:flex] [justify-content:space-between] [align-items:center] [&_h3]:[margin:0] [&_h3]:[font:700_13px_var(--font-sans)] [&_button]:[border:0] [&_button]:[background:transparent] [&_button]:[color:#386590] [&_button]:[font-size:11px] [&_button]:[font-weight:700] [&_h3]:[font-size:17px] [&_p]:[font-size:13px]">
+        <div className="drawer-section-head [display:flex] [justify-content:space-between] [align-items:center] [&_h3]:[margin:0] [&_h3]:[font:700_13px_var(--font-sans)] [&_button]:[border:0] [&_button]:[background:transparent] [&_button]:[color:var(--color-ink)] [&_button]:[font-size:11px] [&_button]:[font-weight:700] [&_h3]:[font-size:17px] [&_p]:[font-size:13px]">
           <div>
             <h3>Credentials and checks</h3>
             <p>Eligibility evidence used by roster matching.</p>
@@ -109,7 +109,7 @@ export function PersonTab({
           </button>
         </div>
         {employeeCredentialNames.map((name, index) => (
-          <div className="credential-row [grid-template-columns:32px_1fr_auto_20px] [padding:16px] [border:1px_solid_var(--border)] [border-radius:12px] [background:white] [display:grid] [grid-template-columns:1fr_auto] [gap:10px] [align-items:center] [&_strong]:[display:block] [&_small]:[display:block] [&_small]:[margin-top:4px] [&_small]:[color:#9292a1] [&_small]:[font-size:11px] [&_strong]:[font-size:14px] [&_small]:[font-size:12.5px]" key={name}>
+          <div className="credential-row [grid-template-columns:32px_1fr_auto_20px] [padding:16px] [border:1px_solid_var(--border)] [border-radius:12px] [background:white] [display:grid] [grid-template-columns:1fr_auto] [gap:10px] [align-items:center] [&_strong]:[display:block] [&_small]:[display:block] [&_small]:[margin-top:4px] [&_small]:[color:#9a9b98] [&_small]:[font-size:11px] [&_strong]:[font-size:14px] [&_small]:[font-size:12.5px]" key={name}>
             <span
               className={
                 index === 1 && person.expiring ? "expiring" : "verified"
@@ -136,7 +136,7 @@ export function PersonTab({
   if (tab === "Availability")
     return (
       <div className="person-tab-content [padding:24px_30px] [&>.drawer-section-head]:[padding-bottom:5px] [padding:20px_24px] [display:grid] [gap:14px] [&>section]:[padding:16px] [&>section]:[border:1px_solid_var(--border)] [&>section]:[border-radius:12px] [&>section]:[background:white] availability-content [gap:18px]">
-        <div className="drawer-section-head [display:flex] [justify-content:space-between] [align-items:center] [&_h3]:[margin:0] [&_h3]:[font:700_13px_var(--font-sans)] [&_button]:[border:0] [&_button]:[background:transparent] [&_button]:[color:#386590] [&_button]:[font-size:11px] [&_button]:[font-weight:700] [&_h3]:[font-size:17px] [&_p]:[font-size:13px]">
+        <div className="drawer-section-head [display:flex] [justify-content:space-between] [align-items:center] [&_h3]:[margin:0] [&_h3]:[font:700_13px_var(--font-sans)] [&_button]:[border:0] [&_button]:[background:transparent] [&_button]:[color:var(--color-ink)] [&_button]:[font-size:11px] [&_button]:[font-weight:700] [&_h3]:[font-size:17px] [&_p]:[font-size:13px]">
           <div>
             <h3>Availability and capacity</h3>
             <p>Weekly working pattern used for safe roster matching.</p>
@@ -148,7 +148,7 @@ export function PersonTab({
             {availabilityEditing ? "Save availability" : "Edit availability"}
           </button>
         </div>
-        <div className="capacity-overview [&_small]:[margin-top:3px] [&_small]:[color:#72756d] [&_small]:[font-size:11px] [&>p]:[margin:0_16px] [&>p]:[color:#777786] [&>p]:[font-size:11px] [padding:18px] [border:1px_solid_var(--border)] [border-radius:13px] [background:white] [&>div]:[display:grid] [&>div]:[grid-template-columns:repeat(3,1fr)] [&>div>span]:[padding:0_16px] [&>div>span+span]:[border-left:1px_solid_var(--border)] [&_strong]:[display:block] [&_small]:[display:block] [&_strong]:[font:700_23px_var(--font-sans)] [&>i]:[height:8px] [&>i]:[margin:16px_16px_8px] [&>i]:[border-radius:5px] [&>i]:[background:#e6eef8] [&>i]:[display:block] [&>i]:[overflow:hidden] [&>i_b]:[height:100%] [&>i_b]:[display:block] [&>i_b]:[border-radius:inherit] [&>i_b]:[background:linear-gradient(90deg,#599ce8,#82b6f1)] max-[520px]:[&>div]:[grid-template-columns:1fr] max-[520px]:[&>div>span]:[padding:9px] max-[520px]:[&>div>span+span]:[border-left:0] max-[520px]:[&>div>span+span]:[border-top:1px_solid_var(--border)]">
+        <div className="capacity-overview [&_small]:[margin-top:3px] [&_small]:[color:#6b7483] [&_small]:[font-size:11px] [&>p]:[margin:0_16px] [&>p]:[color:#777786] [&>p]:[font-size:11px] [padding:18px] [border:1px_solid_var(--border)] [border-radius:13px] [background:white] [&>div]:[display:grid] [&>div]:[grid-template-columns:repeat(3,1fr)] [&>div>span]:[padding:0_16px] [&>div>span+span]:[border-left:1px_solid_var(--border)] [&_strong]:[display:block] [&_small]:[display:block] [&_strong]:[font:700_23px_var(--font-sans)] [&>i]:[height:8px] [&>i]:[margin:16px_16px_8px] [&>i]:[border-radius:5px] [&>i]:[background:#e5f9f3] [&>i]:[display:block] [&>i]:[overflow:hidden] [&>i_b]:[height:100%] [&>i_b]:[display:block] [&>i_b]:[border-radius:inherit] [&>i_b]:[background:linear-gradient(90deg,#f78f4a,#f9ad7a)] max-[520px]:[&>div]:[grid-template-columns:1fr] max-[520px]:[&>div>span]:[padding:9px] max-[520px]:[&>div>span+span]:[border-left:0] max-[520px]:[&>div>span+span]:[border-top:1px_solid_var(--border)]">
           <div>
             <span>
               <strong>{person.capacity}h</strong>
@@ -177,7 +177,7 @@ export function PersonTab({
           </p>
         </div>
         <div className="availability-table [border:1px_solid_var(--border)] [border-radius:13px] [background:white] [overflow:hidden]">
-          <div className="availability-head [display:grid] [grid-template-columns:120px_1.15fr_1.2fr_100px] [gap:12px] [align-items:center] [padding:10px_15px] [color:#72756d] [background:#f7f7f4] [text-transform:uppercase] [letter-spacing:.6px] [font-size:11px] [font-weight:800] max-[760px]:[display:none]">
+          <div className="availability-head [display:grid] [grid-template-columns:120px_1.15fr_1.2fr_100px] [gap:12px] [align-items:center] [padding:10px_15px] [color:#6b7483] [background:#f5f8f6] [text-transform:uppercase] [letter-spacing:.6px] [font-size:11px] [font-weight:800] max-[760px]:[display:none]">
             <span>Day</span>
             <span>Available window</span>
             <span>Preference</span>
@@ -186,7 +186,7 @@ export function PersonTab({
           {weekDayNames.map((day, index) => {
             const unavailable = index === 2 || index === 6;
             return (
-              <div className="availability-day [&>span_input]:[width:92px] [&>span_input]:[padding:6px] [&>span_input]:[border:1px_solid_var(--border)] [&>span_input]:[border-radius:7px] [&>span_input]:[font-size:11px] [&>span_em]:[margin:0_5px] [&>span_em]:[color:#72756d] [&>span_em]:[font-size:11px] [&>span_em]:[font-style:normal] [&>small]:[color:#777786] [&>small]:[font-size:11px] [display:grid] [grid-template-columns:120px_1.15fr_1.2fr_100px] [gap:12px] [align-items:center] [min-height:54px] [padding:9px_15px] [border-top:1px_solid_#dddfd7] [&_strong]:[font-size:13px] [&>span]:[font-size:12px] [&>b]:[padding:5px_7px] [&>b]:[border-radius:7px] [&>b]:[text-align:center] [&>b]:[font-size:11px] [&>b.available]:[color:#247f5f] [&>b.available]:[background:#e8f7f1] [&>b.off]:[color:#72756d] [&>b.off]:[background:#e6eef8] max-[760px]:[grid-template-columns:100px_1fr] max-[760px]:[&>small]:[grid-column:2] max-[760px]:[&>b]:[grid-column:2]" key={day}>
+              <div className="availability-day [&>span_input]:[width:92px] [&>span_input]:[padding:6px] [&>span_input]:[border:1px_solid_var(--border)] [&>span_input]:[border-radius:7px] [&>span_input]:[font-size:11px] [&>span_em]:[margin:0_5px] [&>span_em]:[color:#6b7483] [&>span_em]:[font-size:11px] [&>span_em]:[font-style:normal] [&>small]:[color:#777786] [&>small]:[font-size:11px] [display:grid] [grid-template-columns:120px_1.15fr_1.2fr_100px] [gap:12px] [align-items:center] [min-height:54px] [padding:9px_15px] [border-top:1px_solid_#e2e7e4] [&_strong]:[font-size:13px] [&>span]:[font-size:12px] [&>b]:[padding:5px_7px] [&>b]:[border-radius:7px] [&>b]:[text-align:center] [&>b]:[font-size:11px] [&>b.available]:[color:#247f5f] [&>b.available]:[background:#e8f7f1] [&>b.off]:[color:#6b7483] [&>b.off]:[background:#e5f9f3] max-[760px]:[grid-template-columns:100px_1fr] max-[760px]:[&>small]:[grid-column:2] max-[760px]:[&>b]:[grid-column:2]" key={day}>
                 <strong>{day}</strong>
                 <span>
                   {availabilityEditing && !unavailable ? (
@@ -214,7 +214,7 @@ export function PersonTab({
             );
           })}
         </div>
-        <div className="availability-details [display:grid] [grid-template-columns:1fr_1fr] [gap:12px] [&>section]:[padding:16px] [&>section]:[border:1px_solid_var(--border)] [&>section]:[border-radius:12px] [&>section]:[background:white] [&_h4]:[margin:0_0_11px] [&_h4]:[font:700_13px_var(--font-sans)] [&_span]:[margin-top:8px] [&_span]:[color:#686778] [&_span]:[display:flex] [&_span]:[align-items:center] [&_span]:[gap:7px] [&_span]:[font-size:11.5px] [&_svg]:[width:15px] [&_svg]:[color:#569ae8] max-[760px]:[grid-template-columns:1fr]">
+        <div className="availability-details [display:grid] [grid-template-columns:1fr_1fr] [gap:12px] [&>section]:[padding:16px] [&>section]:[border:1px_solid_var(--border)] [&>section]:[border-radius:12px] [&>section]:[background:white] [&_h4]:[margin:0_0_11px] [&_h4]:[font:700_13px_var(--font-sans)] [&_span]:[margin-top:8px] [&_span]:[color:#70716e] [&_span]:[display:flex] [&_span]:[align-items:center] [&_span]:[gap:7px] [&_span]:[font-size:11.5px] [&_svg]:[width:15px] [&_svg]:[color:var(--color-brand-400)] max-[760px]:[grid-template-columns:1fr]">
           <section>
             <h4>Work preferences</h4>
             <span>
@@ -264,7 +264,7 @@ export function PersonTab({
   if (tab === "Employment")
     return (
       <div className="person-tab-content [padding:24px_30px] [&>.drawer-section-head]:[padding-bottom:5px] [padding:20px_24px] [display:grid] [gap:14px] [&>section]:[padding:16px] [&>section]:[border:1px_solid_var(--border)] [&>section]:[border-radius:12px] [&>section]:[background:white]">
-        <div className="drawer-section-head [display:flex] [justify-content:space-between] [align-items:center] [&_h3]:[margin:0] [&_h3]:[font:700_13px_var(--font-sans)] [&_button]:[border:0] [&_button]:[background:transparent] [&_button]:[color:#386590] [&_button]:[font-size:11px] [&_button]:[font-weight:700] [&_h3]:[font-size:17px] [&_p]:[font-size:13px]">
+        <div className="drawer-section-head [display:flex] [justify-content:space-between] [align-items:center] [&_h3]:[margin:0] [&_h3]:[font:700_13px_var(--font-sans)] [&_button]:[border:0] [&_button]:[background:transparent] [&_button]:[color:var(--color-ink)] [&_button]:[font-size:11px] [&_button]:[font-weight:700] [&_h3]:[font-size:17px] [&_p]:[font-size:13px]">
           <div>
             <h3>Employment and pay</h3>
             <p>
@@ -274,7 +274,7 @@ export function PersonTab({
           </div>
           <button className="secondary-button [display:flex] [align-items:center] [gap:7px] max-[570px]:[padding-inline:8px] ">Edit details</button>
         </div>
-        <div className="drawer-fields [grid-template-columns:repeat(3,1fr)] max-[760px]:[grid-template-columns:1fr_1fr] max-[520px]:[grid-template-columns:1fr] [padding:16px] [border:1px_solid_var(--border)] [border-radius:12px] [background:white] [display:grid] [grid-template-columns:1fr_1fr] [gap:14px] [&_label]:[color:#72756d] [&_label]:[font-size:11px] [&_label]:[text-transform:uppercase] [&_label]:[letter-spacing:.5px] [&_strong]:[display:block] [&_strong]:[margin-top:5px] [&_strong]:[color:#3c434d] [&_strong]:[font-size:11px] max-[800px]:[grid-template-columns:1fr] [&_label]:[font-size:12px] [&_small]:[font-size:12px] [&_strong]:[font-size:14px]">
+        <div className="drawer-fields [grid-template-columns:repeat(3,1fr)] max-[760px]:[grid-template-columns:1fr_1fr] max-[520px]:[grid-template-columns:1fr] [padding:16px] [border:1px_solid_var(--border)] [border-radius:12px] [background:white] [display:grid] [grid-template-columns:1fr_1fr] [gap:14px] [&_label]:[color:#6b7483] [&_label]:[font-size:11px] [&_label]:[text-transform:uppercase] [&_label]:[letter-spacing:.5px] [&_strong]:[display:block] [&_strong]:[margin-top:5px] [&_strong]:[color:#454643] [&_strong]:[font-size:11px] max-[800px]:[grid-template-columns:1fr] [&_label]:[font-size:12px] [&_small]:[font-size:12px] [&_strong]:[font-size:14px]">
           <div>
             <small>Employment type</small>
             <strong>{person.type}</strong>
@@ -338,7 +338,7 @@ export function PersonTab({
   if (tab === "Documents")
     return (
       <div className="person-tab-content [padding:24px_30px] [&>.drawer-section-head]:[padding-bottom:5px] [padding:20px_24px] [display:grid] [gap:14px] [&>section]:[padding:16px] [&>section]:[border:1px_solid_var(--border)] [&>section]:[border-radius:12px] [&>section]:[background:white]">
-        <div className="drawer-section-head [display:flex] [justify-content:space-between] [align-items:center] [&_h3]:[margin:0] [&_h3]:[font:700_13px_var(--font-sans)] [&_button]:[border:0] [&_button]:[background:transparent] [&_button]:[color:#386590] [&_button]:[font-size:11px] [&_button]:[font-weight:700] [&_h3]:[font-size:17px] [&_p]:[font-size:13px]">
+        <div className="drawer-section-head [display:flex] [justify-content:space-between] [align-items:center] [&_h3]:[margin:0] [&_h3]:[font:700_13px_var(--font-sans)] [&_button]:[border:0] [&_button]:[background:transparent] [&_button]:[color:var(--color-ink)] [&_button]:[font-size:11px] [&_button]:[font-weight:700] [&_h3]:[font-size:17px] [&_p]:[font-size:13px]">
           <div>
             <h3>Employee documents</h3>
             <p>Contracts, policies and uploaded evidence.</p>
@@ -349,7 +349,7 @@ export function PersonTab({
           </button>
         </div>
         {employeeDocumentNames.map((name, index) => (
-          <div className="document-row [grid-template-columns:32px_1fr_34px] [padding:16px] [border:1px_solid_var(--border)] [border-radius:12px] [background:white] [display:grid] [grid-template-columns:1fr_auto] [gap:10px] [align-items:center] [&_strong]:[display:block] [&_small]:[display:block] [&_small]:[margin-top:4px] [&_small]:[color:#9292a1] [&_small]:[font-size:11px] [&_strong]:[font-size:14px] [&_small]:[font-size:12.5px]" key={name}>
+          <div className="document-row [grid-template-columns:32px_1fr_34px] [padding:16px] [border:1px_solid_var(--border)] [border-radius:12px] [background:white] [display:grid] [grid-template-columns:1fr_auto] [gap:10px] [align-items:center] [&_strong]:[display:block] [&_small]:[display:block] [&_small]:[margin-top:4px] [&_small]:[color:#9a9b98] [&_small]:[font-size:11px] [&_strong]:[font-size:14px] [&_small]:[font-size:12.5px]" key={name}>
             <span>
               <FileText />
             </span>
@@ -368,8 +368,8 @@ export function PersonTab({
     );
   return (
     <div className="person-tab-content [padding:24px_30px] [&>.drawer-section-head]:[padding-bottom:5px] [padding:20px_24px] [display:grid] [gap:14px] [&>section]:[padding:16px] [&>section]:[border:1px_solid_var(--border)] [&>section]:[border-radius:12px] [&>section]:[background:white]">
-      <div className="readiness-overview [display:flex] [align-items:center] [gap:15px] [&_strong]:[font:700_30px_var(--font-sans)] [&_strong]:[color:#283f60] [&_span]:[color:#777486] [&_span]:[font-size:11px] [&_span]:[line-height:1.5] [&_h3]:[font-size:17px] [&_p]:[font-size:13px]">
-        <div className="large-ring [width:105px] [height:105px] [border-radius:50%] [display:grid] [place-content:center] [text-align:center] [background:radial-gradient(circle,white_62%,transparent_63%),conic-gradient(#5292dc_94%,#e6eef8_0)] [&_strong]:[font:700_27px_var(--font-sans)] [&_small]:[color:#8e8e9d] [&_small]:[font-size:11px]">
+      <div className="readiness-overview [display:flex] [align-items:center] [gap:15px] [&_strong]:[font:700_30px_var(--font-sans)] [&_strong]:[color:#46493f] [&_span]:[color:#7e7f7b] [&_span]:[font-size:11px] [&_span]:[line-height:1.5] [&_h3]:[font-size:17px] [&_p]:[font-size:13px]">
+        <div className="large-ring [width:105px] [height:105px] [border-radius:50%] [display:grid] [place-content:center] [text-align:center] [background:radial-gradient(circle,white_62%,transparent_63%),conic-gradient(#5292dc_94%,#e6eef8_0)] [&_strong]:[font:700_27px_var(--font-sans)] [&_small]:[color:#969794] [&_small]:[font-size:11px]">
           <strong>{person.readiness}</strong>
           <small>Readiness score</small>
         </div>
@@ -389,7 +389,7 @@ export function PersonTab({
               <Check />
               Contract signed
             </span>
-            <span className={person.expiring ? "warning-text [color:#b36928]" : ""}>
+            <span className={person.expiring ? "warning-text [color:var(--color-ink)]" : ""}>
               {person.expiring ? <AlertTriangle /> : <Check />}
               {person.expiring
                 ? `${person.expiring} credentials need attention`
@@ -398,7 +398,7 @@ export function PersonTab({
           </div>
         </div>
       </div>
-      <div className="drawer-fields [grid-template-columns:repeat(3,1fr)] max-[760px]:[grid-template-columns:1fr_1fr] max-[520px]:[grid-template-columns:1fr] [padding:16px] [border:1px_solid_var(--border)] [border-radius:12px] [background:white] [display:grid] [grid-template-columns:1fr_1fr] [gap:14px] [&_label]:[color:#72756d] [&_label]:[font-size:11px] [&_label]:[text-transform:uppercase] [&_label]:[letter-spacing:.5px] [&_strong]:[display:block] [&_strong]:[margin-top:5px] [&_strong]:[color:#3c434d] [&_strong]:[font-size:11px] max-[800px]:[grid-template-columns:1fr] [&_label]:[font-size:12px] [&_small]:[font-size:12px] [&_strong]:[font-size:14px]">
+      <div className="drawer-fields [grid-template-columns:repeat(3,1fr)] max-[760px]:[grid-template-columns:1fr_1fr] max-[520px]:[grid-template-columns:1fr] [padding:16px] [border:1px_solid_var(--border)] [border-radius:12px] [background:white] [display:grid] [grid-template-columns:1fr_1fr] [gap:14px] [&_label]:[color:#6b7483] [&_label]:[font-size:11px] [&_label]:[text-transform:uppercase] [&_label]:[letter-spacing:.5px] [&_strong]:[display:block] [&_strong]:[margin-top:5px] [&_strong]:[color:#454643] [&_strong]:[font-size:11px] max-[800px]:[grid-template-columns:1fr] [&_label]:[font-size:12px] [&_small]:[font-size:12px] [&_strong]:[font-size:14px]">
         <div>
           <small>Employee ID</small>
           <strong>EMP-{person.id.slice(1).padStart(4, "0")}</strong>

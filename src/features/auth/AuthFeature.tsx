@@ -1,27 +1,18 @@
-import { Brand } from "../../components/PublicShell";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-  ArrowLeft,
-  ArrowRight,
-  CalendarDays,
-  UsersRound,
-  ClipboardCheck,
-  LoaderCircle,
-  Mail,
-  Eye,
-  EyeOff,
-  Sparkles,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, Bell, Check, Eye, EyeOff, KeyRound, Mail, Navigation, ShieldCheck, Zap } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { api, isMockMode } from "../../api";
+import { api } from "../../api";
+import { isTwoStep, type TwoStepChallenge } from "../../liveApi";
+import type { Principal } from "../../types";
+import { TwoStepForm } from "./TwoStepForm";
 
-export function Auth({ onBack, initialMode = "login" }: { onBack?: () => void; initialMode?: "register" | "login" }) {
+export function Auth({ onBack, initialMode = "register" }: { onBack?: () => void; initialMode?: "register" | "login" }) {
   const queryClient = useQueryClient();
   const [mode, setMode] = useState<"register" | "login">(initialMode);
   const [showPassword, setShowPassword] = useState(false);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [challenge, setChallenge] = useState<TwoStepChallenge | null>(null);
+  const signedIn = (principal: Principal) => queryClient.setQueryData(["me"], principal);
   const mutation = useMutation({
     mutationFn: (values: Record<string, string>) =>
       mode === "register"
@@ -33,7 +24,7 @@ export function Auth({ onBack, initialMode = "login" }: { onBack?: () => void; i
             password: values.password,
           })
         : api.login({ email: values.email, password: values.password }),
-    onSuccess: (principal) => queryClient.setQueryData(["me"], principal),
+    onSuccess: (result) => { if (isTwoStep(result)) setChallenge(result.twoStep); else signedIn(result as Principal); },
     onError: (problem) =>
       setError(
         problem instanceof Error
@@ -49,94 +40,93 @@ export function Auth({ onBack, initialMode = "login" }: { onBack?: () => void; i
     ) as Record<string, string>;
     mutation.mutate(data);
   };
-
-  const switchMode = () => {
-    setMode(mode === "login" ? "register" : "login");
-    setError("");
-    setPassword("");
-    setShowPassword(false);
-  };
-
-  return (
-    <main className="grid min-h-dvh bg-white lg:grid-cols-[1fr_1fr] xl:grid-cols-[1fr_1.1fr]">
-      <section className="flex min-w-0 flex-col px-6 py-6 sm:px-12 lg:px-14 lg:py-8 xl:px-20">
-        <header className="flex items-center justify-between gap-4">
-          <Brand onClick={onBack} />
-          {onBack && <button type="button" onClick={onBack} className="inline-flex min-h-11 items-center gap-2 text-xs text-muted transition-colors hover:text-ink"><ArrowLeft size={15} /><span>Back to home</span></button>}
-        </header>
-
-        <div className="mx-auto my-auto w-full max-w-[400px] py-12 sm:py-16">
-          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-line bg-canvas px-3 py-1.5 text-xs font-medium text-copy">
-            <span className="size-1.5 rounded-full bg-brand-600" />Your care. Connected.
-          </div>
-          <h1 className="text-[38px] font-medium leading-[1.12] tracking-[-.045em] sm:text-[44px]">{mode === "login" ? "Good to have you back." : "Make room for better care."}</h1>
-          <p className="mb-8 mt-4 max-w-[350px] text-sm leading-6 text-muted">{mode === "login" ? "Sign in to your workspace. Your people, plans and day ahead are all here." : "Create a workspace that brings your team and NDIS operations together."}</p>
-
-          <form key={mode} onSubmit={submit} className="grid gap-5" aria-label={mode === "login" ? "Sign in" : "Create workspace"} aria-busy={mutation.isPending}>
-            <fieldset disabled={mutation.isPending} className="grid min-w-0 gap-5 disabled:opacity-70">
-              {mode === "register" && <>
-                <label className="grid gap-2 text-sm font-medium">Organisation name<input className="workspace-field min-h-12" name="organisationName" required minLength={2} autoComplete="organization" placeholder="Your organisation" /></label>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <label className="grid gap-2 text-sm font-medium">First name<input className="workspace-field min-h-12" name="firstName" required autoComplete="given-name" placeholder="First name" /></label>
-                  <label className="grid gap-2 text-sm font-medium">Last name<input className="workspace-field min-h-12" name="lastName" required autoComplete="family-name" placeholder="Last name" /></label>
-                </div>
-              </>}
-              <label className="grid gap-2 text-sm font-medium">Work email
-                <span className="relative"><Mail size={17} aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" /><input className="workspace-field min-h-12 pl-11" name="email" type="email" required autoComplete={mode === "login" ? "username" : "email"} placeholder="you@yourprovider.com.au" value={email} onChange={event => setEmail(event.target.value)} /></span>
-              </label>
-              <label className="grid gap-2 text-sm font-medium">Password
-                <span className="relative"><input className="workspace-field min-h-12 pr-14" name="password" aria-label="Password" type={showPassword ? "text" : "password"} required minLength={mode === "register" ? 12 : 1} autoComplete={mode === "register" ? "new-password" : "current-password"} placeholder={mode === "register" ? "Create a password" : "Enter your password"} value={password} onChange={event => setPassword(event.target.value)} aria-describedby={mode === "register" ? "password-hint" : undefined} /><button type="button" className="absolute right-1 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-lg text-muted hover:text-ink" aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></span>
-                {mode === "register" && <span id="password-hint" className="text-xs font-normal text-muted">Use at least 12 characters.</span>}
-              </label>
-              {error && <p role="alert" className="rounded-xl border border-danger/20 bg-danger/5 p-3 text-sm text-danger">{error}</p>}
-              <button type="submit" className="primary-button mt-1 min-h-[52px] w-full">{mutation.isPending ? <><LoaderCircle size={18} className="motion-safe:animate-spin" />Please wait…</> : <>{mode === "register" ? "Create your workspace" : "Sign in to workspace"}<ArrowRight size={17} /></>}</button>
-            </fieldset>
+  const signIn = mode === "login";
+  const switchMode = () => { setMode(signIn ? "register" : "login"); setError(""); };
+  const field = "workspace-field min-h-12! rounded-lg! text-[15px]!";
+  return <main className="grid min-h-dvh bg-white lg:grid-cols-2">
+    <section className="flex min-h-dvh flex-col px-6 py-6 sm:px-10">
+      <header className="flex min-h-10 items-center">
+        {onBack && <button type="button" onClick={onBack} className="inline-flex min-h-10 items-center gap-2 border-0 bg-transparent text-sm text-muted hover:text-ink"><ArrowLeft size={16} />Back to home</button>}
+      </header>
+      <div className="mx-auto my-auto w-full max-w-[400px] py-10">
+        <div className="step-in flex flex-col items-center text-center">
+          <img src="/brand/vivaworkbench-mark.png" alt="VivaWorkbench" className="size-12 object-contain" />
+          {challenge ? <>
+            <h1 className="mt-5 text-[32px]! font-medium! leading-tight! tracking-[-.035em]! text-ink">Check your email</h1>
+            <p className="mb-0 mt-2 text-[15px] leading-6 text-copy">Your account uses two-step sign-in. Enter the code we just sent.</p>
+          </> : <>
+            <h1 className="mt-5 text-[32px]! font-medium! leading-tight! tracking-[-.035em]! text-ink">{signIn ? "Welcome back" : "Welcome to VivaWorkbench"}</h1>
+            <p className="mb-0 mt-2 text-[15px] leading-6 text-copy">{signIn ? "Sign in to your VivaWorkbench workspace." : "Run your NDIS business from one workspace."}</p>
+          </>}
+        </div>
+        <div className="mt-9">
+          {challenge ? <TwoStepForm challenge={challenge} onSignedIn={signedIn} onRestart={() => { setChallenge(null); setError(""); setMode("login"); }} /> : <>
+          <form key={mode} onSubmit={submit} className="grid gap-4">
+            {!signIn && <><label className="grid gap-1.5 text-[13px] font-medium text-ink">Organisation name<input className={field} name="organisationName" required minLength={2} autoComplete="organization" placeholder="Your organisation" /></label><div className="grid grid-cols-2 gap-3"><label className="grid gap-1.5 text-[13px] font-medium text-ink">First name<input className={field} name="firstName" required autoComplete="given-name" /></label><label className="grid gap-1.5 text-[13px] font-medium text-ink">Last name<input className={field} name="lastName" required autoComplete="family-name" /></label></div></>}
+            <label className="grid gap-1.5 text-[13px] font-medium text-ink">Work email<input className={field} name="email" type="email" required autoComplete="email" placeholder="name@yourprovider.com.au" /></label>
+            <label className="grid gap-1.5 text-[13px] font-medium text-ink">Password<span className="relative"><input className={`${field} pr-14`} name="password" type={showPassword ? "text" : "password"} required minLength={signIn ? 1 : 12} autoComplete={signIn ? "current-password" : "new-password"} placeholder={signIn ? "Enter your password" : "At least 12 characters"} /><button type="button" className="absolute right-1 top-0.5 grid size-11 place-items-center rounded-lg border-0 bg-transparent text-muted" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></span></label>
+            {error && <p role="alert" className="m-0 rounded-lg border border-danger/20 bg-danger/5 p-3 text-sm text-danger">{error}</p>}
+            <button type="submit" disabled={mutation.isPending} className="primary-button mt-1 min-h-12! w-full justify-center rounded-lg! text-[15px]!">{mutation.isPending ? "Please wait…" : signIn ? "Continue" : "Create workspace"}<ArrowRight size={17} /></button>
           </form>
-
-          <p className="mt-6 text-center text-sm text-muted">{mode === "login" ? "New to Provider.ai? " : "Already have a workspace? "}<button type="button" disabled={mutation.isPending} onClick={switchMode} className="min-h-11 font-medium text-ink underline decoration-line underline-offset-4 hover:decoration-ink">{mode === "login" ? "Create a workspace" : "Sign in"}</button></p>
-
-          {isMockMode && mode === "login" && <div className="mt-7 rounded-2xl border border-line bg-canvas p-4">
-            <div className="flex items-center gap-2 text-sm font-medium"><Sparkles size={16} className="text-brand-700" />Just having a look?</div>
-            <p className="mt-1.5 text-xs leading-5 text-muted">Explore the dashboard with sample data. No account needed.</p>
-            <button type="button" disabled={mutation.isPending} onClick={() => { setEmail("demo@provider.ai"); setPassword("Provider123!"); setShowPassword(false); setError(""); }} className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-brand-800 hover:underline">Use demo login<ArrowRight size={15} /></button>
-          </div>}
+          {signIn && <>
+            <div className="my-6 flex items-center gap-3 text-[13px] text-muted"><span className="h-px flex-1 bg-line" />Or<span className="h-px flex-1 bg-line" /></div>
+            <a href="#/join" className="flex items-center gap-3 rounded-lg border border-line bg-white px-4 py-3 text-[13.5px] text-copy no-underline transition-colors hover:bg-[#f4f6f5]"><KeyRound size={18} className="shrink-0 text-ink" /><span className="min-w-0 flex-1"><strong className="block font-semibold text-ink">Have an access code from your employer?</strong>Set up your sign-in, or add another business.</span><ArrowRight size={16} className="shrink-0 text-ink" /></a>
+          </>}
+          </>}
         </div>
+      </div>
+      <p className="m-0 pb-2 text-center text-sm text-copy">{signIn ? "New to VivaWorkbench?" : "Already have a workspace?"} <button type="button" disabled={mutation.isPending} onClick={challenge ? () => { setChallenge(null); setError(""); setMode("login"); } : switchMode} className="border-0 bg-transparent font-semibold text-brand-700 hover:underline">{challenge ? "Start again" : signIn ? "Create a workspace" : "Log in"}</button></p>
+    </section>
+    <AuthShowcase />
+  </main>;
+}
 
-        <footer className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted"><span>© {new Date().getFullYear()} Provider.ai</span><span>Built around Australian care.</span></footer>
-      </section>
+/** The illustrated half of the sign-in screen: the workbench at the centre, with the work it gathers circling it. Decorative only. */
+function AuthShowcase() {
+  return <aside aria-hidden="true" className="auth-showcase relative isolate hidden min-h-dvh items-center justify-center overflow-hidden lg:flex">
+    <span className="auth-glow auth-glow--a" /><span className="auth-glow auth-glow--b" />
+    <div className="relative size-[min(560px,40vw)] min-w-[440px]">
+      <span className="auth-ring inset-0" /><span className="auth-ring auth-ring--spin inset-[14%]"><i className="auth-ring-dot left-1/2 top-[-4px]" /><i className="auth-ring-dot auth-ring-dot--soft bottom-[12%] right-[6%]" /></span><span className="auth-ring inset-[30%]" />
+      <span className="absolute left-1/2 top-1/2 grid size-[84px] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white/80 shadow-[0_18px_40px_-22px_rgba(31,37,50,.45)] backdrop-blur"><img src="/brand/vivaworkbench-mark.png" alt="" className="size-11" /></span>
 
-      <aside className="relative m-4 ml-0 hidden min-w-0 flex-col justify-between overflow-hidden rounded-[28px] bg-brand-100 px-10 py-10 lg:flex xl:px-14 xl:py-12">
-        <div className="pointer-events-none absolute -right-44 -top-48 size-[600px] rounded-full border border-brand-200" aria-hidden="true" />
-        <div className="pointer-events-none absolute -right-28 -top-32 size-[470px] rounded-full border border-brand-200" aria-hidden="true" />
-        <div className="relative">
-          <p className="text-xs font-medium uppercase tracking-[.16em] text-brand-800">A clearer day starts here</p>
-          <h2 className="mt-10 max-w-[490px] text-[clamp(38px,3.8vw,58px)] font-medium leading-[1.08] tracking-[-.055em] text-ink">Behind every<br />great day of care,<br /><span className="text-brand-700">a connected team.</span></h2>
-          <p className="mt-6 max-w-[390px] text-sm leading-7 text-brand-800">Know who needs you, see what’s next and give your team the context to move forward.</p>
-        </div>
-
-        <div className="relative my-10 rounded-2xl border border-white bg-white p-6 shadow-float xl:p-8">
-          <div className="flex items-center justify-between gap-3 border-b border-line pb-5">
-            <div><p className="text-xs text-muted">Your day, connected</p><h3 className="mt-1.5 text-lg font-medium tracking-tight">The little things. All together.</h3></div>
-            <span className="rounded-full bg-canvas px-2.5 py-1 text-[11px] text-muted">Preview</span>
-          </div>
-          <div className="relative mt-6 grid gap-6">
-            <div className="absolute bottom-6 left-5 top-5 w-px bg-line" aria-hidden="true" />
-            {[
-              { icon: CalendarDays, time: "Start with a plan", title: "The right people, in the right place", detail: "See upcoming shifts and where coverage needs a hand." },
-              { icon: UsersRound, time: "Keep care personal", title: "A person behind every plan", detail: "Keep support needs and participant context close by." },
-              { icon: ClipboardCheck, time: "Finish with clarity", title: "Know what needs your attention", detail: "Bring team readiness and everyday follow-ups into view." },
-            ].map(({ icon: Icon, time, title, detail }) => <div key={time} className="relative flex items-start gap-4">
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-brand-100 bg-brand-50 text-brand-800"><Icon size={18} strokeWidth={1.5} /></span>
-              <div className="pt-0.5"><p className="text-[11px] font-medium text-brand-700">{time}</p><h4 className="mt-1 text-sm font-medium text-ink">{title}</h4><p className="mt-1.5 max-w-[310px] text-xs leading-5 text-muted">{detail}</p></div>
-            </div>)}
+      {/* Roster card, top */}
+      <div className="float-card absolute left-[20%] top-[-3%] w-[44%] rounded-2xl bg-white/70 p-2.5 shadow-[0_24px_50px_-28px_rgba(31,37,50,.55)] backdrop-blur">
+        <span className="absolute -top-4 left-[56%] grid size-9 place-items-center rounded-full bg-[#fff3e8] text-accent-600 shadow-sm"><Bell size={16} className="bell-swing" /></span>
+        <div className="rounded-xl bg-white p-3">
+          <p className="m-0 mb-2 text-[10px] font-semibold uppercase tracking-[.08em] text-muted">Roster · this week</p>
+          <div className="grid grid-cols-4 gap-px overflow-hidden rounded-md bg-line text-[9px] text-muted">
+            {["Mon", "Tue", "Wed", "Thu"].map(day => <span key={day} className="bg-white px-1.5 py-1">{day}</span>)}
+            {[0, 1, 2, 3, 4, 5, 6, 7].map(cell => <span key={cell} className="h-7 bg-white px-1 py-1.5">{cell === 0 && <i className="block h-1.5 w-[80%] rounded-full bg-[#9bd8b0]" />}{cell === 3 && <i className="block h-1.5 w-[86%] rounded-full bg-accent-500" />}{cell === 5 && <i className="block h-1.5 w-[70%] rounded-full bg-[#b9c3d6]" />}{cell === 6 && <i className="block h-1.5 w-[60%] rounded-full bg-[#9bd8b0]" />}</span>)}
           </div>
         </div>
+      </div>
 
-        <div className="relative border-t border-brand-200 pt-6">
-          <p className="text-sm font-medium text-ink">More clarity for your team. More time for care.</p>
-          <p className="mt-2 text-xs leading-6 text-brand-800">Thoughtfully built for Australian NDIS providers.</p>
+      {/* People */}
+      <span className="float-card float-card--b absolute right-[2%] top-[8%] grid size-[76px] place-items-center rounded-[22px] border-4 border-white bg-[linear-gradient(140deg,#ffd1ad,#fb7318)] text-[22px] font-semibold text-white shadow-[0_20px_40px_-20px_rgba(31,37,50,.6)]">OW</span>
+      <Navigation size={26} className="absolute right-[19%] top-[22%] -rotate-[100deg] fill-accent-600 text-accent-600" />
+      <span className="float-card float-card--c absolute left-[-6%] top-[44%] grid size-[72px] place-items-center rounded-full border-4 border-white bg-[linear-gradient(140deg,#d7e7df,#5f8f78)] text-[20px] font-semibold text-white shadow-[0_20px_40px_-20px_rgba(31,37,50,.6)]">JT</span>
+      <Navigation size={24} className="absolute left-[13%] top-[62%] rotate-[150deg] fill-[#5f8f78] text-[#5f8f78]" />
+      <span className="float-card absolute bottom-[22%] right-[-5%] grid size-[86px] place-items-center rounded-[24px] border-4 border-white bg-[linear-gradient(140deg,#e3e8f4,#4b5874)] text-[24px] font-semibold text-white shadow-[0_20px_40px_-20px_rgba(31,37,50,.6)]">SK</span>
+      <Navigation size={26} className="absolute bottom-[38%] right-[10%] -rotate-[30deg] fill-ink text-ink" />
+
+      {/* Little signals */}
+      <span className="float-card float-card--b absolute left-[14%] top-[28%] grid size-9 place-items-center rounded-xl bg-white text-accent-600 shadow-sm"><Zap size={16} className="fill-current" /></span>
+      <span className="float-card float-card--c absolute right-[14%] top-[40%] grid size-11 place-items-center rounded-xl bg-white/80 text-muted shadow-sm backdrop-blur"><Mail size={18} /></span>
+      <span className="float-card absolute bottom-[14%] right-[22%] grid size-9 place-items-center rounded-xl bg-white text-[#16815e] shadow-sm"><ShieldCheck size={17} /></span>
+
+      {/* Hours delivered, bottom left */}
+      <div className="float-card float-card--b absolute bottom-[-4%] left-[2%] w-[44%] rounded-2xl bg-white/70 p-2.5 shadow-[0_24px_50px_-28px_rgba(31,37,50,.55)] backdrop-blur">
+        <div className="rounded-xl bg-white p-3">
+          <p className="m-0 text-[10px] font-semibold uppercase tracking-[.08em] text-muted">Support hours delivered</p>
+          <div className="mt-2 flex h-20 items-end gap-2 border-b border-line">
+            {[78, 62, 70, 54, 86, 66].map((height, index) => <span key={index} className={`bar-rise flex-1 origin-bottom rounded-t-[3px] ${index === 4 ? "bg-accent-500" : "bg-[#c9d2e3]"}`} style={{ height: `${height}%`, animationDelay: `${index * 70}ms` }} />)}
+          </div>
         </div>
-      </aside>
-    </main>
-  );
+      </div>
+
+      {/* Done, bottom right */}
+      <div className="float-card float-card--c absolute bottom-[4%] right-[24%] flex items-center gap-2 rounded-full bg-white py-1.5 pl-1.5 pr-3.5 text-[11.5px] font-medium text-ink shadow-[0_16px_32px_-18px_rgba(31,37,50,.55)]"><span className="grid size-6 place-items-center rounded-full bg-[#e3f5ec] text-[#16815e]"><Check size={13} /></span>Incident report filed</div>
+    </div>
+    <p className="absolute bottom-8 left-0 right-0 m-0 text-center text-[13px] text-muted">Rosters, people, incidents and compliance, on one workbench.</p>
+  </aside>;
 }

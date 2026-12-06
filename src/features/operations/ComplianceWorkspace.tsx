@@ -1,3 +1,4 @@
+import { Pagination, usePagination } from "../../components/Pagination";
 import { useState } from "react";
 import { Download, Plus, Search, ArrowUpRight } from "lucide-react";
 import { PageHeader } from "../../components/PageHeader";
@@ -23,6 +24,7 @@ export function ComplianceWorkspace() {
       (filter === "All" || task.status === filter),
   );
   const open = state.tasks.filter((task) => task.status !== "Complete");
+  const taskPaging = usePagination(tasks);
   return (
     <section className="page m-0 max-w-none space-y-6">
       <PageHeader
@@ -36,7 +38,7 @@ export function ComplianceWorkspace() {
           Add action
         </button>
       </PageHeader>
-      <div className="rounded-xl border border-brand-200 bg-brand-50 px-5 py-3 text-xs leading-6 text-brand-800">
+      <div className="rounded-xl border border-[#dfe4e1] bg-[#f4f6f5] px-5 py-3 text-xs leading-6 text-ink">
         Demo register · Fictional people, dates and evidence · No regulatory
         reports are submitted. Review dates shown here are not statutory
         notification deadlines.
@@ -169,11 +171,11 @@ export function ComplianceWorkspace() {
                 </tr>
               </thead>
               <tbody>
-                {tasks.map((task) => (
+                {taskPaging.pageItems.map((task) => (
                   <tr className="border-t border-line" key={task.id}>
                     <td className={cell}>
                       <button
-                        className="text-left hover:text-brand-700"
+                        className="text-left hover:text-ink"
                         onClick={() => setSelected(task)}
                       >
                         <span className="font-medium">{task.title}</span>
@@ -197,6 +199,7 @@ export function ComplianceWorkspace() {
                 ))}
               </tbody>
             </table>
+            <Pagination {...taskPaging.pagination} label="actions" />
             {!tasks.length && (
               <p className="p-8 text-center text-sm text-muted">
                 No actions match these filters.
@@ -221,7 +224,7 @@ export function ComplianceWorkspace() {
                   className="rounded-xl border border-line p-5"
                 >
                   <div className="flex items-center gap-3">
-                    <span className="grid size-11 place-items-center rounded-full bg-brand-50 text-sm text-brand-800">
+                    <span className="grid size-11 place-items-center rounded-full bg-[#f4f6f5] text-sm text-ink">
                       {person.name
                         .split(" ")
                         .map((word) => word[0])
@@ -240,7 +243,7 @@ export function ComplianceWorkspace() {
                   {records.map((task) => (
                     <button
                       key={task.id}
-                      className="mb-2 block text-left text-xs text-brand-800 underline"
+                      className="mb-2 block text-left text-xs text-ink underline"
                       onClick={() => setSelected(task)}
                     >
                       {task.title} · {task.status}
@@ -260,7 +263,7 @@ export function ComplianceWorkspace() {
         >
           <div className="p-5">
             <a
-              className="inline-flex items-center gap-2 text-sm text-brand-800 underline"
+              className="inline-flex items-center gap-2 text-sm text-ink underline"
               href={guidance.find((item) => item.id === "incidents")!.url}
               target="_blank"
               rel="noreferrer"
@@ -323,7 +326,7 @@ export function ComplianceWorkspace() {
               {guidance.map((item) => (
                 <article key={item.id} className="p-5">
                   <div className="flex items-center justify-between gap-3">
-                    <span className="text-xs text-brand-700">
+                    <span className="text-xs text-ink">
                       {item.agency}
                     </span>
                     <Badge>Reference</Badge>
@@ -336,7 +339,7 @@ export function ComplianceWorkspace() {
                     href={item.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-xs text-brand-800 underline"
+                    className="text-xs text-ink underline"
                   >
                     Review source
                   </a>

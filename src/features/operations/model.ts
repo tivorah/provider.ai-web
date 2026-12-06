@@ -11,6 +11,9 @@ export type Invoice = {
   evidence: boolean;
   status: "Draft" | "Approved" | "Paid";
   paid: number;
+  /** Live mode: raw server status label and service period, when known. */
+  statusLabel?: string;
+  period?: string;
 };
 export type WorkerPay = {
   id: string;
@@ -24,6 +27,13 @@ export type WorkerPay = {
   leave: number;
   issue: string;
   reviewed: boolean;
+  /** Live mode: stored payroll figures (cents) that replace the demo calculation. */
+  grossPay?: number;
+  netPay?: number;
+  overtimeHours?: number;
+  penaltyHours?: number;
+  deductions?: number;
+  statusLabel?: string;
 };
 export type Bill = {
   id: string;
@@ -67,7 +77,9 @@ export const tax = (invoice: Invoice) =>
   invoice.gst ? Math.round(subtotal(invoice) / 10) : 0;
 export const total = (invoice: Invoice) => subtotal(invoice) + tax(invoice);
 export const gross = (worker: WorkerPay) =>
-  Math.round(worker.hours * worker.rate) + worker.allowances;
+  worker.grossPay ?? Math.round(worker.hours * worker.rate) + worker.allowances;
+export const net = (worker: WorkerPay) =>
+  worker.netPay ?? gross(worker) - worker.withholding;
 export const bankTransactions = [
   {
     id: "BNK-001",

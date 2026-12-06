@@ -1,3 +1,4 @@
+import { CountUp } from "../../components/CountUp";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 export function Badge({
@@ -9,7 +10,7 @@ export function Badge({
 }) {
   return (
     <span
-      className={`inline-flex rounded-full px-2.5 py-1 text-xs ${warn ? "bg-warning/10 text-warning" : "bg-brand-50 text-brand-800"}`}
+      className={`inline-flex rounded-full px-2.5 py-1 text-xs ${warn ? "bg-warning/10 text-warning" : "bg-[#f4f6f5] text-ink"}`}
     >
       {children}
     </span>
@@ -51,10 +52,10 @@ export function Stat({
   detail: string;
 }) {
   return (
-    <div className="rounded-xl border border-line bg-white p-5">
-      <p className="text-xs text-muted">{label}</p>
-      <p className="my-4 text-3xl tracking-tight text-ink">{value}</p>
-      <p className="text-xs text-muted">{detail}</p>
+    <div className="summary-card">
+      <p className="text-[13px] font-medium text-muted">{label}</p>
+      <p className="mb-1.5 mt-3 text-[26px] font-semibold leading-none tracking-[-.03em] text-ink tabular-nums"><CountUp value={value} /></p>
+      <p className="text-xs leading-5 text-muted">{detail}</p>
     </div>
   );
 }
@@ -85,7 +86,7 @@ export function Modal({
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
-      className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-32px)] max-w-2xl overflow-y-auto rounded-2xl border border-line bg-white p-0 text-ink shadow-float backdrop:bg-ink/40"
+      className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-32px)] max-w-2xl overflow-y-auto rounded-2xl border border-line bg-white p-0 text-ink shadow-float backdrop:bg-[#16213b]/45"
     >
       <div>
         <header className="flex items-center justify-between gap-4 border-b border-line p-5">

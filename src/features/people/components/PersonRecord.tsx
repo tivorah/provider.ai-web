@@ -29,21 +29,21 @@ export function PersonRecord({
   return (
     <section className="person-record page m-0 min-h-[calc(100vh-73px)] w-full max-w-none px-[clamp(12px,1.5vw,24px)] pb-14 pt-8 text-[13px]">
       <button
-        className="mb-5 inline-flex items-center gap-2 border-0 bg-transparent p-0 text-xs font-bold text-brand-700"
+        className="mb-5 inline-flex items-center gap-2 border-0 bg-transparent p-0 text-xs font-bold text-ink"
         onClick={onBack}
       >
-        <ArrowLeft className="size-4" /> Back to people
+        <ArrowLeft className="size-4" /> Back to workforce
       </button>
       <header className="grid grid-cols-[66px_1fr_auto] items-center gap-4 max-[760px]:grid-cols-[54px_1fr]">
         <Avatar initials={person.initials} tone={person.colour} large />
         <div>
-          <span className="text-[11px] font-extrabold uppercase tracking-[.1em] text-brand-600">
+          <span className="workspace-page-category block">
             Team member record
           </span>
-          <h1 className="mb-1 mt-1.5 text-[28px]! font-semibold! tracking-[-.04em]!">
+          <h1 className="workspace-page-title mb-2">
             {person.name}
           </h1>
-          <p className="m-0 text-xs text-[#69778b]">
+          <p className="m-0 text-xs text-[#7c7e76]">
             {person.role} · {person.type} · {person.location}
           </p>
           <div className="mt-2 flex items-center gap-2">
@@ -52,7 +52,7 @@ export function PersonRecord({
             >
               {person.status}
             </em>
-            <span className="text-[11px] text-[#7b8798]">
+            <span className="text-[11px] text-[#8b8d86]">
               {person.readiness}% roster ready
             </span>
           </div>
@@ -82,7 +82,7 @@ export function PersonRecord({
           <CheckCircle2 className="size-5" />
           <span>
             <strong className="block text-xs">
-              Provider.ai access invitation sent
+              VivaWorkbench access invitation sent
             </strong>
             <small className="text-[11px]">
               Access will follow this team member’s assigned role.
@@ -90,10 +90,10 @@ export function PersonRecord({
           </span>
         </div>
       )}
-      <nav className="mt-6 flex overflow-x-auto border-b border-[#dde4ec]">
+      <nav className="mt-6 flex overflow-x-auto border-b border-[#e5e6e3]">
         {tabs.map((item) => (
           <button
-            className={`min-h-11 whitespace-nowrap border-0 border-b-2 px-3 text-xs font-semibold ${tab === item ? "border-brand-500 text-brand-700" : "border-transparent bg-transparent text-[#748095]"}`}
+            className={`min-h-11 whitespace-nowrap border-0 border-b-2 px-3 text-xs font-semibold ${tab === item ? "border-brand-500 text-ink" : "border-transparent bg-transparent text-[#868881]"}`}
             onClick={() => onTabChange(item)}
             key={item}
           >
@@ -101,13 +101,13 @@ export function PersonRecord({
           </button>
         ))}
       </nav>
-      <div className="mt-4 rounded-2xl border border-[#dddfd7] bg-[#f7f9fc] shadow-[0_8px_28px_rgba(31,52,86,.035)]">
+      <div className="mt-4 rounded-2xl border border-[#e2e7e4] bg-[#f7fdfb] shadow-[0_8px_28px_rgba(31,52,86,.035)]">
         {tab === "Overview" && (
           <div className="grid gap-4 p-5 lg:grid-cols-[1.3fr_.7fr]">
-            <section className="rounded-xl border border-[#dddfd7] bg-white p-5">
+            <section className="rounded-xl border border-[#e2e7e4] bg-white p-5">
               <div className="flex items-center justify-between">
                 <div>
-                  <span className="text-[11px] font-bold uppercase tracking-[.08em] text-[#7c899b]">
+                  <span className="text-[11px] font-bold uppercase tracking-[.08em] text-[#8d8f88]">
                     Workforce profile
                   </span>
                   <h2 className="mt-1.5 text-base!">Employment overview</h2>
@@ -124,8 +124,8 @@ export function PersonRecord({
                     `${person.hours} of ${person.capacity} hours`,
                   ],
                 ].map(([label, value]) => (
-                  <div className="rounded-xl bg-[#f7f9fc] p-4" key={label}>
-                    <small className="block text-[11px] font-bold uppercase tracking-[.07em] text-[#8995a6]">
+                  <div className="rounded-xl bg-[#f7fdfb] p-4" key={label}>
+                    <small className="block text-[11px] font-bold uppercase tracking-[.07em] text-[#999b94]">
                       {label}
                     </small>
                     <strong className="mt-2 block text-xs">{value}</strong>
@@ -133,20 +133,20 @@ export function PersonRecord({
                 ))}
               </div>
             </section>
-            <section className="rounded-xl border border-[#dddfd7] bg-white p-5">
-              <span className="text-[11px] font-bold uppercase tracking-[.08em] text-[#7c899b]">
+            <section className="rounded-xl border border-[#e2e7e4] bg-white p-5">
+              <span className="text-[11px] font-bold uppercase tracking-[.08em] text-[#8d8f88]">
                 Roster readiness
               </span>
               <strong className="mt-4 block text-[30px] tracking-[-.05em]">
                 {person.readiness}%
               </strong>
-              <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#e8edf3]">
+              <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#eceeed]">
                 <i
                   className="block h-full rounded-full bg-[#2aae7f]"
                   style={{ width: `${person.readiness}%` }}
                 />
               </div>
-              <p className="mt-4 text-xs leading-6 text-[#6f7d90]">
+              <p className="mt-4 text-xs leading-6 text-[#81837c]">
                 {person.credentials} credentials verified ·{" "}
                 {person.expiring
                   ? `${person.expiring} expiring soon`

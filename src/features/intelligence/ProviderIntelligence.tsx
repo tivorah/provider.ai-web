@@ -48,7 +48,7 @@ const cardTone: Record<string, string> = {
   amber: "bg-[#fff1df] text-[#a86729]",
   rose: "bg-[#ffe9ed] text-[#b54c61]",
   mint: "bg-[#e8f7f1] text-[#247f5f]",
-  violet: "bg-brand-100 text-brand-700",
+  violet: "bg-[#eceeed] text-ink",
 };
 
 export function ProviderIntelligence({
@@ -119,14 +119,14 @@ export function ProviderIntelligence({
 
   return (
     <div
-      className={`fixed inset-0 z-[150] flex ${mode === "drawer" ? "justify-end bg-[#18202c]/20" : "bg-white"}`}
+      className={`fixed inset-0 z-[150] flex ${mode === "drawer" ? "justify-end app-backdrop" : "bg-white"}`}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <section className={`flex h-dvh w-full flex-col overflow-hidden bg-white ${mode === "drawer" ? "max-w-[560px] border-l border-[#d9dee5] shadow-[-18px_0_50px_rgba(16,24,40,.16)]" : "max-w-none"}`}>
-        <header className="flex min-h-[82px] shrink-0 items-center gap-3.5 border-b border-[#e4e7eb] bg-white px-6 max-sm:px-4">
-          <span className="grid size-10 shrink-0 place-items-center rounded-[9px] border border-brand-200 bg-brand-50 text-brand-700">
+      <section className={`flex h-dvh w-full flex-col overflow-hidden bg-white ${mode === "drawer" ? "max-w-[560px] border-l border-[#dde3e0] shadow-[-18px_0_50px_rgba(16,24,40,.16)]" : "max-w-none"}`}>
+        <header className="flex min-h-[82px] shrink-0 items-center gap-3.5 border-b border-[#e6ebe8] bg-white px-6 max-sm:px-4">
+          <span className="grid size-10 shrink-0 place-items-center rounded-[9px] border border-[#dfe4e1] bg-[#f4f6f5] text-ink">
             <Sparkles className="size-[18px]" />
           </span>
           <div className="min-w-0 flex-1">
@@ -134,13 +134,13 @@ export function ProviderIntelligence({
               Provider intelligence
             </h2>
             <p className="m-0 mt-1 text-xs leading-snug text-muted">
-              Operational answers across your Provider.ai workspace
+              Operational answers across your VivaWorkbench workspace
             </p>
           </div>
-          <button className="grid size-9 shrink-0 place-items-center rounded-[7px] border border-[#d9dee5] bg-white text-muted hover:bg-brand-50 hover:text-brand-700" onClick={onOpenNewTab} aria-label="Open Provider intelligence in a new tab" title="Open in new tab"><ExternalLink className="size-[17px]" /></button>
-          <button className="grid size-9 shrink-0 place-items-center rounded-[7px] border border-[#d9dee5] bg-white text-muted hover:bg-brand-50 hover:text-brand-700" onClick={onToggleMode} aria-label={mode === "drawer" ? "Open full screen" : "Return to side panel"} title={mode === "drawer" ? "Open full screen" : "Return to side panel"}>{mode === "drawer" ? <Maximize2 className="size-[17px]" /> : <Minimize2 className="size-[17px]" />}</button>
+          <button className="grid size-9 shrink-0 place-items-center rounded-[7px] border border-[#dde3e0] bg-white text-muted hover:bg-[#f4f6f5] hover:text-ink" onClick={onOpenNewTab} aria-label="Open Provider intelligence in a new tab" title="Open in new tab"><ExternalLink className="size-[17px]" /></button>
+          <button className="grid size-9 shrink-0 place-items-center rounded-[7px] border border-[#dde3e0] bg-white text-muted hover:bg-[#f4f6f5] hover:text-ink" onClick={onToggleMode} aria-label={mode === "drawer" ? "Open full screen" : "Return to side panel"} title={mode === "drawer" ? "Open full screen" : "Return to side panel"}>{mode === "drawer" ? <Maximize2 className="size-[17px]" /> : <Minimize2 className="size-[17px]" />}</button>
           <button
-            className="grid size-9 shrink-0 place-items-center rounded-[7px] border border-[#d9dee5] bg-white text-muted transition-colors hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700"
+            className="grid size-9 shrink-0 place-items-center rounded-[7px] border border-[#dde3e0] bg-white text-muted transition-colors hover:border-[#dfe4e1] hover:bg-[#f4f6f5] hover:text-ink"
             onClick={onClose}
             aria-label="Close Provider intelligence"
           >
@@ -148,7 +148,7 @@ export function ProviderIntelligence({
           </button>
         </header>
 
-        <main className="flex min-h-0 flex-1 flex-col bg-[#f3f3ef]">
+        <main className="flex min-h-0 flex-1 flex-col bg-[#f6f8f7]">
           <div
             className="min-h-0 flex-1 overflow-y-auto px-7 py-7 max-sm:px-4"
             ref={chatRef}
@@ -156,7 +156,7 @@ export function ProviderIntelligence({
             {messages.length === 0 && !thinking && (
               <div className="mx-auto max-w-[700px]">
                 <div className="mb-6 max-w-[560px]">
-                  <span className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-brand-200 bg-brand-50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[.06em] text-brand-700">
+                  <span className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-[#dfe4e1] bg-[#f4f6f5] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[.06em] text-ink">
                     Workspace briefing
                   </span>
                   <h3 className="m-0 text-[24px] font-semibold leading-tight tracking-[-.03em] text-ink">
@@ -170,7 +170,7 @@ export function ProviderIntelligence({
                 <div className="grid gap-2.5 sm:grid-cols-3">
                   {intelligenceStarterCards.map((card) => (
                     <button
-                      className="group rounded-[10px] border border-[#e1e5ea] bg-white p-3.5 text-left shadow-[0_1px_2px_rgba(16,24,40,.025)] transition hover:-translate-y-px hover:border-brand-300 hover:shadow-[0_6px_18px_rgba(16,24,40,.06)]"
+                      className="group rounded-[10px] border border-[#e6e6e5] bg-white p-3.5 text-left shadow-[0_1px_2px_rgba(16,24,40,.025)] transition hover:-translate-y-px hover:border-[#cfd6d2] hover:shadow-[0_6px_18px_rgba(16,24,40,.06)]"
                       onClick={() => {
                         onNavigate(card.page);
                         onClose();
@@ -187,11 +187,11 @@ export function ProviderIntelligence({
                   ))}
                 </div>
 
-                <div className="mt-6 border-t border-[#e4e7eb] pt-5">
-                  <small className="mb-2.5 block text-[11px] font-semibold uppercase tracking-[.06em] text-[#7b8493]">Suggested questions</small>
+                <div className="mt-6 border-t border-[#e6ebe8] pt-5">
+                  <small className="mb-2.5 block text-[11px] font-semibold uppercase tracking-[.06em] text-[#888a84]">Suggested questions</small>
                   <div className="flex flex-wrap gap-2">
                     {intelligenceSuggestions.slice(0, 5).map((suggestion) => (
-                      <button className="rounded-full border border-[#d9dee5] bg-white px-3 py-2 text-xs font-medium text-[#4b5565] transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700" onClick={() => ask(suggestion)} key={suggestion}>
+                      <button className="rounded-full border border-[#dde3e0] bg-white px-3 py-2 text-xs font-medium text-[#595b55] transition hover:border-[#cfd6d2] hover:bg-[#f4f6f5] hover:text-ink" onClick={() => ask(suggestion)} key={suggestion}>
                         {suggestion}
                       </button>
                     ))}
@@ -221,7 +221,7 @@ export function ProviderIntelligence({
                     <div className="mt-4 grid gap-2 sm:grid-cols-2">
                       {message.cards.map((card, index) => (
                         <button
-                          className="grid grid-cols-[34px_1fr_16px] items-center gap-2.5 rounded-[9px] border border-line bg-white p-3 text-left transition hover:border-brand-300 hover:shadow-[0_4px_14px_rgba(16,24,40,.06)]"
+                          className="grid grid-cols-[34px_1fr_16px] items-center gap-2.5 rounded-[9px] border border-line bg-white p-3 text-left transition hover:border-[#cfd6d2] hover:shadow-[0_4px_14px_rgba(16,24,40,.06)]"
                           onClick={() => {
                             onNavigate(card.page);
                             onClose();
@@ -273,13 +273,13 @@ export function ProviderIntelligence({
             )}
           </div>
 
-          <div className="shrink-0 border-t border-[#e4e7eb] bg-white px-6 pb-3 pt-4 max-sm:px-3">
+          <div className="shrink-0 border-t border-[#e6ebe8] bg-white px-6 pb-3 pt-4 max-sm:px-3">
             <form
-              className="rounded-[10px] border border-[#d9dee5] bg-white p-2.5 shadow-[0_1px_3px_rgba(16,24,40,.04)] transition focus-within:border-brand-400 focus-within:shadow-[0_0_0_3px_rgba(37,99,235,.08)]"
+              className="rounded-[10px] border border-[#dde3e0] bg-white p-2.5 shadow-[0_1px_3px_rgba(16,24,40,.04)] transition focus-within:border-[#aab3ae] focus-within:shadow-[0_0_0_3px_rgba(37,99,235,.08)]"
               onSubmit={submit}
             >
               <textarea
-                className="block min-h-14 w-full resize-none border-0 bg-transparent px-1 text-sm leading-relaxed text-ink outline-none placeholder:text-[#9a9aa8]"
+                className="block min-h-14 w-full resize-none border-0 bg-transparent px-1 text-sm leading-relaxed text-ink outline-none placeholder:text-[#a2a39f]"
                 ref={inputRef}
                 rows={2}
                 value={input}
