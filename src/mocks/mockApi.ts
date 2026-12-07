@@ -12,8 +12,8 @@ const initialState = (): MockState => ({
   principal: demoPrincipal,
   password: DEMO_CREDENTIALS.password,
   jobs: [
-    { id: "30000000-0000-4000-8000-000000000001", title: "Disability Support Worker", location: "Parramatta, NSW", employmentType: "casual", description: "Deliver person-centred community and daily living supports.", status: "open", channels: ["SEEK", "Indeed", "Provider careers page"], createdAt: "2026-07-25T01:00:00.000Z" },
-    { id: "30000000-0000-4000-8000-000000000002", title: "Support Coordinator", location: "Sydney, NSW", employmentType: "full-time", description: "Help participants understand and implement their NDIS plans.", status: "open", channels: ["Indeed", "Provider careers page", "LinkedIn"], createdAt: "2026-07-28T01:00:00.000Z" },
+    { id: "30000000-0000-4000-8000-000000000001", title: "Disability Support Worker", location: "Parramatta, NSW", employmentType: "casual", description: "Deliver person-centred community and daily living supports.", status: "open", channels: ["SEEK", "Indeed", "Careers page"], createdAt: "2026-07-25T01:00:00.000Z" },
+    { id: "30000000-0000-4000-8000-000000000002", title: "Support Coordinator", location: "Sydney, NSW", employmentType: "full-time", description: "Help participants understand and implement their NDIS plans.", status: "open", channels: ["Indeed", "Careers page", "LinkedIn"], createdAt: "2026-07-28T01:00:00.000Z" },
     { id: "30000000-0000-4000-8000-000000000003", title: "Senior Support Worker", location: "Blacktown, NSW", employmentType: "part-time", description: "Lead shifts and support the development of our frontline team.", status: "draft", channels: [], createdAt: "2026-07-30T01:00:00.000Z" }
   ],
   candidates: [

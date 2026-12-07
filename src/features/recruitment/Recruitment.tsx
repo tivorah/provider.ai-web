@@ -115,7 +115,7 @@ const ndisPositions = {
     "Other / Custom position",
   ],
 };
-const recruitmentChannels = ["All", "Provider careers page", "VivaWorkbench job board", "SEEK", "Indeed", "LinkedIn"];
+const recruitmentChannels = ["All", "Careers page", "VivaWorkbench job board", "SEEK", "Indeed", "LinkedIn"];
 const candidateChannel = channelName;
 
 export function Recruitment() {
@@ -125,10 +125,10 @@ export function Recruitment() {
   // Where each "included" advertising channel can be seen: this organisation's own careers page, and the shared job board.
   const me = useQuery({ queryKey: ["me"], queryFn: api.me, staleTime: 60_000 });
   const appAddress = `${window.location.origin}${window.location.pathname}`;
-  const channelLink: Record<string, string | undefined> = { "Provider careers page": me.data ? `${appAddress}#/careers/${me.data.organisation.slug}` : undefined, "VivaWorkbench job board": `${appAddress}#/jobs` };
+  const channelLink: Record<string, string | undefined> = { "Careers page": me.data ? `${appAddress}#/careers/${me.data.organisation.slug}` : undefined, "VivaWorkbench job board": `${appAddress}#/jobs` };
   const [formError, setFormError] = useState("");
   const [pipelineView,setPipelineView]=useState<"active"|"hired"|"archive">("active");
-  const [publishChannels,setPublishChannels]=useState<string[]>(["Provider careers page","VivaWorkbench job board"]);
+  const [publishChannels,setPublishChannels]=useState<string[]>(["Careers page","VivaWorkbench job board"]);
   const [distributionNotice,setDistributionNotice]=useState("");
   const [advertisingOpen, setAdvertisingOpen] = useState(false);
   const [jobsScreenOpen, setJobsScreenOpen] = useState(false);
@@ -165,7 +165,7 @@ export function Recruitment() {
   const boardChannels = useMemo(() => [...new Set(forJob.map((candidate) => candidateChannel(candidate.source)))].sort(), [forJob]);
   const active = visible.filter((candidate) => !["hired", "rejected", "withdrawn"].includes(candidate.stage));
   const publishedJobs = jobs.filter((job) => job.status === "open");
-  const channelsForJob = (job: (typeof jobs)[number]) => job.channels?.length ? uniqueChannels(job.channels) : isMockMode && job.status === "open" ? ["SEEK", "Indeed", "Provider careers page"] : [];
+  const channelsForJob = (job: (typeof jobs)[number]) => job.channels?.length ? uniqueChannels(job.channels) : isMockMode && job.status === "open" ? ["SEEK", "Indeed", "Careers page"] : [];
   const advertisingJobs = publishedJobs.filter((job) => advertisingChannel === "All" || channelsForJob(job).includes(advertisingChannel));
   const applicationsFor = (jobId: string, channel?: string) => data.filter((candidate) => candidate.jobId === jobId && (!channel || channel === "All" || candidateChannel(candidate.source).toLowerCase() === channel.toLowerCase())).length;
 
@@ -208,7 +208,7 @@ export function Recruitment() {
 <small>VivaWorkbench distributes ads for your organisation and receives applications into this pipeline.</small>
 </div>
 <div className="flex items-center gap-3">
-<button onClick={() => setJobsScreenOpen(true)} className="border-0 bg-transparent p-0 text-[11px] font-bold text-[#5e5f5c] hover:text-ink">View all jobs</button>{channelLink["Provider careers page"] && <a href={channelLink["Provider careers page"]} target="_blank" rel="noopener noreferrer" className="text-[11px] font-bold text-[#5e5f5c] no-underline hover:text-ink">Careers page ↗</a>}<a href={channelLink["VivaWorkbench job board"]} target="_blank" rel="noopener noreferrer" className="text-[11px] font-bold text-[#5e5f5c] no-underline hover:text-ink">Job board ↗</a>
+<button onClick={() => setJobsScreenOpen(true)} className="border-0 bg-transparent p-0 text-[11px] font-bold text-[#5e5f5c] hover:text-ink">View all jobs</button>{channelLink["Careers page"] && <a href={channelLink["Careers page"]} target="_blank" rel="noopener noreferrer" className="text-[11px] font-bold text-[#5e5f5c] no-underline hover:text-ink">Careers page ↗</a>}<a href={channelLink["VivaWorkbench job board"]} target="_blank" rel="noopener noreferrer" className="text-[11px] font-bold text-[#5e5f5c] no-underline hover:text-ink">Job board ↗</a>
 <button onClick={()=>setDialog("job")} className="border-0 bg-transparent p-0 text-[11px] font-bold text-ink hover:text-ink">Create and publish</button>
 <button onClick={() => setAdvertisingOpen((open) => !open)} className="flex items-center gap-1 border-0 bg-transparent p-0 text-[11px] font-semibold text-muted hover:text-ink">{advertisingOpen ? "Hide channels" : "View channels"}<ChevronDown className={`size-3 transition ${advertisingOpen ? "rotate-180" : ""}`} /></button>
 </div>
@@ -273,7 +273,7 @@ export function Recruitment() {
 </div>
 <label>Position<Select name="position" defaultValue={selectedJob?.id ?? ""} searchable searchPlaceholder="Search positions…" options={[{ value: "", label: "No position selected" }, ...jobs.map((job) => ({ value: job.id, label: job.title, group: "Current open positions" })), ...Object.entries(ndisPositions).flatMap(([group, positions]) => positions.map((position) => ({ value: position, label: position, group })))]} />
 </label>
-<label>Source<Select name="source" defaultValue="direct" options={[["direct", "Direct application"], ["referral", "Employee referral"], ["seek", "SEEK"], ["indeed", "Indeed"], ["careers", "Provider careers page"], ["linkedin", "LinkedIn"]].map(([value, label]) => ({ value, label }))} />
+<label>Source<Select name="source" defaultValue="direct" options={[["direct", "Direct application"], ["referral", "Employee referral"], ["seek", "SEEK"], ["indeed", "Indeed"], ["careers", "Careers page"], ["linkedin", "LinkedIn"]].map(([value, label]) => ({ value, label }))} />
 </label>
 <label>Notes<AssistedTextarea kind="general" name="notes" rows={3} placeholder="Relevant experience or initial observations" />
 </label>{formError && <div className="form-error [padding:10px_12px] [border-radius:9px] [color:#a93c51] [background:#fff0f2] [font-size:11px] [line-height:1.4]">{formError}</div>}<ModalActions busy={createCandidate.isPending} label="Add candidate" onCancel={() => setDialog(null)} />
@@ -293,7 +293,7 @@ export function Recruitment() {
 </label>
 <div className="publishing-options [display:grid] [gap:7px] [padding:13px] [border:1px_solid_var(--border)] [border-radius:10px] [background:#f5f8f6] [&>strong]:[display:block] [&>small]:[display:block] [&>strong]:[font-size:11px] [&>small]:[color:#6b7483] [&>small]:[font-size:11px] [&>small]:[line-height:1.45] [&_label]:[padding:9px] [&_label]:[border-radius:8px] [&_label]:[background:white] [&_label]:[display:grid] [&_label]:[grid-template-columns:18px_1fr_auto] [&_label]:[align-items:center] [&_label]:[gap:8px] [&_label]:[text-transform:none] [&_label]:[letter-spacing:0] [&_input]:[accent-color:#f78f4a] [&_span]:[font-size:11px] [&_span]:[font-weight:700] [&_em]:[color:#9a9b98] [&_em]:[font-size:11px] [&_em]:[font-style:normal]">
 <strong>Advertise on</strong>
-<small>The provider remains the named employer. VivaWorkbench is the recruitment software and distribution partner.</small>{["Provider careers page","VivaWorkbench job board","SEEK","Indeed"].map((channel)=>
+<small>The provider remains the named employer. VivaWorkbench is the recruitment software and distribution partner.</small>{["Careers page","VivaWorkbench job board","SEEK","Indeed"].map((channel)=>
 <label key={channel}>
 <input type="checkbox" checked={publishChannels.includes(channel)} onChange={()=>setPublishChannels((current)=>current.includes(channel)?current.filter((item)=>item!==channel):[...current,channel])}/>
 <span>{channel}{channelLink[channel] && <a href={channelLink[channel]} target="_blank" rel="noopener noreferrer" onClick={(event)=>event.stopPropagation()} className="ml-2 text-[11.5px] font-medium text-ink underline-offset-2 hover:underline">Open page ↗</a>}</span>

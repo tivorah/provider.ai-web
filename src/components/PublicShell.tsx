@@ -1,5 +1,5 @@
-import { ArrowUpRight, Menu, X } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { ArrowUpRight, BookOpen, BriefcaseBusiness, ChevronDown, LayoutGrid, Menu, ShieldCheck, Sparkles, X, type LucideIcon } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 export type PublicDestination = "home" | "about" | "ndis" | "ai" | "sage" | "security" | "contact";
 export const marketingWidth = "mx-auto w-full max-w-[1240px] px-6 sm:px-10";
@@ -10,11 +10,64 @@ export function Brand({ onClick }: { onClick?: () => void }) {
   return <button onClick={onClick} className="inline-flex min-h-11 shrink-0 items-center gap-2 text-[21px] font-semibold tracking-[-.06em] text-ink" aria-label="VivaWorkbench home"><img src="/brand/vivaworkbench-mark-black-256.png" alt="" className="size-8 object-contain" />VivaWorkbench</button>;
 }
 
+/** One entry in a header menu: a public page, or the jobs board (which has its own address). */
+interface MenuLink { label: string; hint: string; icon: LucideIcon; to: PublicDestination | "jobs" }
+type MenuId = "product" | "company";
+const menus: { id: MenuId; label: string; links: MenuLink[] }[] = [
+  { id: "product", label: "Product", links: [
+    { label: "Product tour", hint: "Every part of the workspace, one by one.", icon: LayoutGrid, to: "ai" },
+    { label: "Sage AI", hint: "Your AI teammate for rosters and notes.", icon: Sparkles, to: "sage" },
+    { label: "Security", hint: "How participant and staff data is kept safe.", icon: ShieldCheck, to: "security" },
+  ] },
+  { id: "company", label: "Company", links: [
+    { label: "Our story", hint: "Why we built VivaWorkbench.", icon: BookOpen, to: "about" },
+    { label: "Jobs", hint: "Support work roles at providers near you.", icon: BriefcaseBusiness, to: "jobs" },
+  ] },
+];
+
+/** A header menu: opens on hover or click, closes on Escape, a click elsewhere, or moving away. */
+function HeaderMenu({ menu, page, open, onOpen, onClose, onPick }: {
+  menu: (typeof menus)[number]; page: PublicDestination; open: boolean; onOpen: () => void; onClose: () => void; onPick: (link: MenuLink) => void;
+}) {
+  const root = useRef<HTMLDivElement>(null);
+  const leave = useRef<number>(undefined);
+  useEffect(() => {
+    if (!open) return;
+    const away = (event: PointerEvent) => { if (!root.current?.contains(event.target as Node)) onClose(); };
+    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") { onClose(); root.current?.querySelector("button")?.focus(); } };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", escape);
+    return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", escape); };
+  }, [open, onClose]);
+  useEffect(() => () => window.clearTimeout(leave.current), []);
+  const current = menu.links.some((link) => link.to === page);
+  const panel = `header-menu-${menu.id}`;
+  return <div ref={root} className="relative" onPointerEnter={(event) => { if (event.pointerType === "mouse") { window.clearTimeout(leave.current); onOpen(); } }} onPointerLeave={(event) => { if (event.pointerType === "mouse") leave.current = window.setTimeout(onClose, 160); }}>
+    <button aria-expanded={open} aria-controls={panel} onClick={() => (open ? onClose() : onOpen())} className={`inline-flex min-h-11 items-center gap-1 text-sm transition-colors hover:text-ink ${current || open ? "text-ink" : "text-muted"}`}>
+      {menu.label}<ChevronDown size={15} aria-hidden className={`transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
+    </button>
+    {open && <div id={panel} className="absolute left-1/2 top-full z-50 -translate-x-1/2 pt-2">
+      <ul className="grid w-[372px] gap-1 rounded-2xl border border-line bg-white p-2 shadow-float animate-[pop-in_180ms_ease-out] motion-reduce:animate-none">
+        {menu.links.map((link) => {
+          const Icon = link.icon;
+          const here = link.to === page;
+          return <li key={link.label}><button onClick={() => onPick(link)} aria-current={here ? "page" : undefined} className={`group flex w-full items-start gap-3 rounded-xl p-3 text-left transition-colors hover:bg-canvas focus-visible:bg-canvas ${here ? "bg-canvas" : ""}`}>
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-white text-ink transition-colors group-hover:border-brand-200 group-hover:text-brand-600"><Icon size={17} aria-hidden /></span>
+            <span className="grid gap-0.5"><span className="text-sm font-medium text-ink">{link.label}</span><span className="text-[13px] leading-snug text-muted">{link.hint}</span></span>
+          </button></li>;
+        })}
+      </ul>
+    </div>}
+  </div>;
+}
+
 export function PublicShell({ children, page = "home", onNavigate, onGetStarted, onSignIn }: {
   children: ReactNode; page?: PublicDestination; onNavigate: (page: PublicDestination) => void; onGetStarted: () => void; onSignIn: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const go = (destination: PublicDestination) => { setOpen(false); onNavigate(destination); };
+  const [menu, setMenu] = useState<MenuId | null>(null);
+  const go = (destination: PublicDestination) => { setOpen(false); setMenu(null); onNavigate(destination); };
+  const pick = (link: MenuLink) => { if (link.to === "jobs") { setOpen(false); setMenu(null); window.location.hash = "#/jobs"; } else go(link.to); };
   /** Pricing lives on the home page: scroll to it there, or go home first and scroll once it has appeared. */
   const pricing = () => {
     setOpen(false);
@@ -29,11 +82,22 @@ export function PublicShell({ children, page = "home", onNavigate, onGetStarted,
     <header className="sticky top-0 z-40 border-b border-transparent bg-canvas/80 backdrop-blur-xl"><div className={`${marketingWidth} relative`}><div className="flex h-[76px] items-center justify-between gap-5">
       <Brand onClick={() => go("home")} />
       <nav aria-label="Main navigation" className="hidden items-center gap-7 lg:flex">
-        {([["Product", "ai"], ["Sage AI", "sage"], ["For NDIS providers", "ndis"], ["Our story", "about"], ["Security", "security"]] as const).map(([label, destination]) => <button key={destination} aria-current={page === destination ? "page" : undefined} onClick={() => go(destination)} className={`min-h-11 text-sm transition-colors hover:text-ink ${page === destination ? "text-ink" : "text-muted"}`}>{label}</button>)}
-      <button onClick={pricing} className="min-h-11 text-sm text-muted transition-colors hover:text-ink">Pricing</button><a href="#/jobs" className="inline-flex min-h-11 items-center text-sm text-muted no-underline transition-colors hover:text-ink">Jobs</a></nav>
-      <div className="hidden items-center gap-5 lg:flex"><button onClick={onSignIn} className="min-h-11 text-sm">Sign in</button><button onClick={onGetStarted} className={marketingAction}>Explore VivaWorkbench <ArrowUpRight size={16} /></button></div>
+        <HeaderMenu menu={menus[0]} page={page} open={menu === "product"} onOpen={() => setMenu("product")} onClose={() => setMenu((was) => (was === "product" ? null : was))} onPick={pick} />
+        <button aria-current={page === "ndis" ? "page" : undefined} onClick={() => go("ndis")} className={`min-h-11 text-sm transition-colors hover:text-ink ${page === "ndis" ? "text-ink" : "text-muted"}`}>For NDIS providers</button>
+        <button onClick={pricing} className="min-h-11 text-sm text-muted transition-colors hover:text-ink">Pricing</button>
+        <HeaderMenu menu={menus[1]} page={page} open={menu === "company"} onOpen={() => setMenu("company")} onClose={() => setMenu((was) => (was === "company" ? null : was))} onPick={pick} />
+      </nav>
+      <div className="hidden items-center gap-5 lg:flex"><button onClick={onSignIn} className="min-h-11 text-sm">Sign in</button><button onClick={onGetStarted} className={marketingAction}>Get started <ArrowUpRight size={16} /></button></div>
       <button className="grid size-11 place-items-center rounded-full border border-line lg:hidden" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} aria-controls="public-menu" onClick={() => setOpen(!open)}>{open ? <X size={20} /> : <Menu size={20} />}</button>
-    </div>{open && <nav id="public-menu" aria-label="Mobile navigation" className="absolute inset-x-6 top-[76px] grid gap-1 rounded-xl border border-line bg-white p-5 shadow-float lg:hidden">{([["Product", "ai"], ["Sage AI", "sage"], ["For NDIS providers", "ndis"], ["Our story", "about"], ["Security", "security"]] as const).map(([label, destination]) => <button onClick={() => go(destination)} key={destination} className="min-h-11 px-3 text-left text-sm">{label}</button>)}<button onClick={pricing} className="min-h-11 px-3 text-left text-sm">Pricing</button><a href="#/jobs" onClick={() => setOpen(false)} className="flex min-h-11 items-center px-3 text-sm text-ink no-underline">Jobs</a><button onClick={onSignIn} className="min-h-11 px-3 text-left text-sm">Sign in</button><button onClick={onGetStarted} className={`${marketingAction} mt-2`}>Explore VivaWorkbench <ArrowUpRight size={16} /></button></nav>}</div></header>
+    </div>{open && <nav id="public-menu" aria-label="Mobile navigation" className="absolute inset-x-6 top-[76px] grid max-h-[calc(100dvh-96px)] gap-1 overflow-auto rounded-xl border border-line bg-white p-5 shadow-float lg:hidden">
+      <button onClick={() => go("ndis")} className="min-h-11 px-3 text-left text-sm">For NDIS providers</button>
+      <button onClick={pricing} className="min-h-11 px-3 text-left text-sm">Pricing</button>
+      {menus.map((group) => <div key={group.id} className="mt-2 grid gap-1 border-t border-line pt-3">
+        <p className="m-0 px-3 pb-1 text-[12px] font-semibold uppercase tracking-[.12em] text-muted">{group.label}</p>
+        {group.links.map((link) => <button key={link.label} onClick={() => pick(link)} className="min-h-11 px-3 text-left text-sm">{link.label}</button>)}
+      </div>)}
+      <div className="mt-2 grid gap-1 border-t border-line pt-3"><button onClick={onSignIn} className="min-h-11 px-3 text-left text-sm">Sign in</button><button onClick={onGetStarted} className={`${marketingAction} mt-2`}>Get started <ArrowUpRight size={16} /></button></div>
+    </nav>}</div></header>
     <div className="scroll-progress" aria-hidden />
     <main id="main-content">{children}</main>
     <footer className="site-footer relative isolate mt-10 overflow-hidden text-[#fff]">

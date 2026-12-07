@@ -43,7 +43,7 @@ function scoreMeaning(score: number) {
 function sourceMeaning(source: string) {
   const channel = channelName(source);
   if (source === "referral") return "Someone on your team referred them.";
-  if (channel === "Provider careers page") return "They applied on your own careers page, or contacted you directly.";
+  if (channel === "Careers page") return "They applied on your own careers page, or contacted you directly.";
   if (channel === "VivaWorkbench job board") return "They found the job on the VivaWorkbench job board, where your open positions are listed.";
   return `They applied through ${channel}, where you advertised the job.`;
 }

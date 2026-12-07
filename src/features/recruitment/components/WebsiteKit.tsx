@@ -47,7 +47,7 @@ export function WebsiteKit({ slug, organisation, onClose }: { slug: string; orga
         <header className="flex items-start justify-between gap-4 border-b border-line p-6">
           <div>
             <h2 className="m-0 text-[19px]! font-semibold!">Post jobs on your website</h2>
-            <p className="m-0 mt-1 max-w-[46ch] text-[13px] leading-5 text-muted">Roles you publish to “Provider careers page” appear in all three automatically. Applications land in your recruitment pipeline.</p>
+            <p className="m-0 mt-1 max-w-[46ch] text-[13px] leading-5 text-muted">Roles you publish to “Careers page” appear in all three automatically. Applications land in your recruitment pipeline.</p>
           </div>
           <button className="icon-button" aria-label="Close" onClick={onClose}><X className="size-4" /></button>
         </header>
