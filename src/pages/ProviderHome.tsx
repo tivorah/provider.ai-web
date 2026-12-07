@@ -257,7 +257,7 @@ function Hero({ onGetStarted, onMeetSage }: { onGetStarted: () => void; onMeetSa
   }, []);
 
   return (
-    <section className="hero-v3 relative isolate overflow-hidden">
+    <section className="hero-v3 relative isolate overflow-x-clip">
       <div aria-hidden className="hero-wash hero-dark"><span className="hero-ring hero-ring--a" /><span className="hero-ring hero-ring--b" /><span className="hero-ring hero-ring--c" /></div>
       <div className={`on-dark-accent ${wrap} pt-12 text-center sm:pt-16 lg:pt-20`}>
         <button onClick={onMeetSage} className="hero-pill group mx-auto inline-flex min-h-10 items-center gap-2.5 rounded-full border border-[#fff]/15 bg-[#fff]/[.07] py-1 pl-1.5 pr-4 text-[13.5px] text-[#fff]/90 transition-colors hover:bg-[#fff]/[.12]">
@@ -340,7 +340,8 @@ export function ProviderHome({ onGetStarted, onSignIn, onNavigate }: {
       {/* What it covers */}
       <section className={`${wrap} flex flex-wrap items-center justify-between gap-6 py-12`}>
         <p className="m-0 text-[13px] font-semibold uppercase tracking-[.16em] text-muted">One workspace for</p>
-        <ul className="m-0 flex list-none flex-wrap items-center gap-x-8 gap-y-3 p-0 text-[19px] font-semibold tracking-[-.02em] text-ink">{["Participants", "Rostering", "Workforce", "Finance", "Quality"].map((item, index) => <li key={item} className={`flex items-center gap-8 ${index ? "before:h-6 before:w-px before:bg-line before:content-['']" : ""}`}>{item}</li>)}</ul>
+        {/* A grid while the list would wrap (a divider would start the new line), dividers once it fits on one row. */}
+        <ul className="m-0 grid w-full list-none grid-cols-2 gap-x-8 gap-y-3 p-0 text-[19px] font-semibold tracking-[-.02em] text-ink sm:grid-cols-3 lg:flex lg:w-auto lg:items-center">{["Participants", "Rostering", "Workforce", "Finance", "Quality"].map((item, index) => <li key={item} className={`flex items-center gap-8 ${index ? "lg:before:h-6 lg:before:w-px lg:before:bg-line lg:before:content-['']" : ""}`}>{item}</li>)}</ul>
       </section>
 
       {/* Statement */}
