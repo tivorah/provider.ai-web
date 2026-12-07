@@ -301,8 +301,8 @@ function Hero({ onGetStarted, onMeetSage }: { onGetStarted: () => void; onMeetSa
           </div></div>
           <div aria-hidden className="hero-card absolute -right-6 top-[24%] hidden w-[236px] lg:block xl:-right-28" style={floating(2, 34)}><div className={`${heroCard} float-card float-card--c`}>
             <div className="flex items-center gap-3">
-              <svg viewBox="0 0 48 48" className="size-12 shrink-0 -rotate-90"><circle cx="24" cy="24" r="20" fill="none" stroke="#e8ecea" strokeWidth="5" /><circle className="ring-draw" cx="24" cy="24" r="20" fill="none" stroke="#16815e" strokeWidth="5" strokeLinecap="round" strokeDasharray={`${0.92 * 125.66} 125.66`} style={{ "--ring-length": 125.66, animationDelay: "2s" } as CSSProperties} /></svg>
-              <div className="text-xs leading-4"><strong className="block text-[20px] font-semibold leading-6 tracking-[-.02em]">92%</strong><span className="text-muted">Roster covered · 7 days</span></div>
+              <svg viewBox="0 0 48 48" className="size-12 shrink-0 -rotate-90"><circle cx="24" cy="24" r="20" fill="none" stroke="#e8ecea" strokeWidth="5" /><circle className="ring-draw" cx="24" cy="24" r="20" fill="none" stroke="#16815e" strokeWidth="5" strokeLinecap="round" strokeDasharray={`${0.71 * 125.66} 125.66`} style={{ "--ring-length": 125.66, animationDelay: "2s" } as CSSProperties} /></svg>
+              <div className="text-xs leading-4"><strong className="block text-[20px] font-semibold leading-6 tracking-[-.02em]">71%</strong><span className="text-muted">Roster covered · 7 days</span></div>
             </div>
           </div></div>
           <div aria-hidden className="hero-card absolute -right-8 bottom-[18%] hidden w-[272px] lg:block xl:-right-32" style={floating(4, 22)}><div className={`${heroCard} float-card`}>
