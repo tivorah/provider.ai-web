@@ -424,7 +424,7 @@ export const liveApi = {
     }
   },
   askAssistant: (messages: AssistantTurn[]) => request<{ data: { reply: string; proposals: AssistantProposal[] } }>("/v1/assistant", { method: "POST", body: JSON.stringify({ messages }) }).then((result) => result.data),
-  publicCareers: (slug: string) => request<{ data: { organisation: { name: string; slug: string }; jobs: PublicJob[] } }>(`/v1/public/careers/${encodeURIComponent(slug)}`).then((result) => result.data),
+  publicCareers: (slug: string, jobId?: string) => request<{ data: { organisation: { name: string; slug: string }; jobs: PublicJob[] } }>(`/v1/public/careers/${encodeURIComponent(slug)}${jobId ? `?job=${encodeURIComponent(jobId)}` : ""}`).then((result) => result.data),
   applyToJob: (slug: string, jobId: string, input: { firstName: string; lastName: string; email: string; phone?: string; location: string; message?: string; website?: string }) => request<{ data: { received: boolean } }>(`/v1/public/careers/${encodeURIComponent(slug)}/jobs/${jobId}/apply`, { method: "POST", body: JSON.stringify(input) }).then((result) => result.data),
   // Access management (team members, custom roles, invitations).
   accessCatalogue: () => request<{ data: AccessCatalogue }>("/v1/access/catalogue").then((result) => result.data),

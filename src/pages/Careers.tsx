@@ -12,8 +12,8 @@ const posted = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short"
 const label = (value: string) => value.replace(/[-_]/g, " ").replace(/^\w/, (letter) => letter.toUpperCase());
 
 /** In the demo workspace there is no public API, so the page reads the demo jobs instead. */
-async function loadCareers(slug: string) {
-  if (!isMockMode) return liveApi.publicCareers(slug);
+async function loadCareers(slug: string, jobId?: string) {
+  if (!isMockMode) return liveApi.publicCareers(slug, jobId);
   const jobs = await api.jobs();
   return { organisation: { name: "Harbour Care", slug }, jobs: jobs.filter((job) => job.status === "open").map((job) => ({ id: job.id, title: job.title, location: job.location, employmentType: job.employmentType, description: job.description, postedAt: job.createdAt })) };
 }
@@ -25,10 +25,12 @@ const typeWords: [string, string][] = [["casual", "Casual"], ["part", "Part-time
 
 /** One business's own careers page: its name and logo, every open role, and the application form. */
 export function Careers({ slug, embedded = false }: { slug: string; embedded?: boolean }) {
-  const careers = useQuery({ queryKey: ["careers", slug], queryFn: () => loadCareers(slug), retry: false });
+  // A link to one role (#/careers/<slug>?job=<id>, used by Indeed and the job's public page) opens it straight away.
+  const [linkedJob] = useState(() => /[?&]job=([0-9a-f-]{36})\b/i.exec(window.location.hash)?.[1]);
+  const careers = useQuery({ queryKey: ["careers", slug, linkedJob], queryFn: () => loadCareers(slug, linkedJob), retry: false });
   const [query, setQuery] = useState("");
   const [type, setType] = useState("");
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(linkedJob ?? null);
   const jobs = careers.data?.jobs ?? [];
   const visible = useMemo(() => {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);

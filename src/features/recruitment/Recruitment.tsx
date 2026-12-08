@@ -129,6 +129,13 @@ export function Recruitment() {
   const [formError, setFormError] = useState("");
   const [pipelineView,setPipelineView]=useState<"active"|"hired"|"archive">("active");
   const [publishChannels,setPublishChannels]=useState<string[]>(["Careers page","VivaWorkbench job board"]);
+  const channelBadge: Record<string, string> = { "Careers page": "Included", "VivaWorkbench job board": "Included", Indeed: "Free listing", SEEK: "Needs SEEK set-up" };
+  const channelTip: Record<string, string> = {
+    "Careers page": "Comes with VivaWorkbench: the job goes live on your careers page as soon as you publish.",
+    "VivaWorkbench job board": "Comes with VivaWorkbench: the job goes live on the shared job board as soon as you publish.",
+    Indeed: "Listed free on Indeed through VivaWorkbench's job feed. Indeed picks up new and closed jobs a few times a day; applicants apply on your careers page.",
+    SEEK: "Posting to SEEK needs a SEEK employer account linked to VivaWorkbench. Until that is set up, the job is saved but not sent to SEEK.",
+  };
   const [distributionNotice,setDistributionNotice]=useState("");
   const [advertisingOpen, setAdvertisingOpen] = useState(false);
   const [jobsScreenOpen, setJobsScreenOpen] = useState(false);
@@ -297,7 +304,7 @@ export function Recruitment() {
 <label key={channel}>
 <input type="checkbox" checked={publishChannels.includes(channel)} onChange={()=>setPublishChannels((current)=>current.includes(channel)?current.filter((item)=>item!==channel):[...current,channel])}/>
 <span>{channel}{channelLink[channel] && <a href={channelLink[channel]} target="_blank" rel="noopener noreferrer" onClick={(event)=>event.stopPropagation()} className="ml-2 text-[11.5px] font-medium text-ink underline-offset-2 hover:underline">Open page ↗</a>}</span>
-<Tip text={channel.startsWith("Provider") ? "Comes with VivaWorkbench: the job goes live there as soon as you publish." : `Posting to ${channel} needs your business's own ${channel} employer account. Until that is set up, the job is saved but not sent there.`} focusable><em>{channel.startsWith("Provider")?"Included":"Needs a partner account"}</em></Tip>
+<Tip text={channelTip[channel] ?? ""} focusable><em>{channelBadge[channel]}</em></Tip>
 </label>)}</div>
 <ApplySettingsField /><label>Status<Select name="status" defaultValue="open" options={[{ value: "open", label: "Publish selected channels", detail: "Goes live on the channels ticked above" }, { value: "draft", label: "Save as draft", detail: "Not visible to candidates yet" }]} />
 </label>{formError && <div className="form-error [padding:10px_12px] [border-radius:9px] [color:#a93c51] [background:#fff0f2] [font-size:11px] [line-height:1.4]">{formError}</div>}<ModalActions busy={createJob.isPending} label="Create and publish" onCancel={() => setDialog(null)} />
