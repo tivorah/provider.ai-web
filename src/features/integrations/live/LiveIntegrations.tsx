@@ -36,7 +36,14 @@ function Mark({ mark, colour, size = "size-11" }: { mark: string; colour: string
 }
 
 /** How an organisation connects its own account: sign in at the service, or paste a key it created there. */
-function ConnectPanel({ item }: { item: IntegrationItem }) {
+/** What went wrong when the person came back from signing in at the other service (see the API's integration callback). */
+const returnProblem = (name: string, reason: string | null) =>
+  reason === "denied" ? `${name} sign-in was cancelled, so nothing was connected. Sign in again and choose Allow access when ${name} asks.`
+  : reason === "expired" ? `The ${name} sign-in took too long and expired. Sign in again to connect.`
+  : reason === "forbidden" ? `Only an organisation owner or administrator can connect ${name}. Ask one of them to sign in here.`
+  : `${name} could not be connected just now. Sign in again, and if it keeps failing, check that you chose the right ${name} organisation.`;
+
+function ConnectPanel({ item, returned }: { item: IntegrationItem; returned?: string }) {
   const queryClient = useQueryClient();
   const [values, setValues] = useState<Record<string, string>>({});
   const signIn = useMutation({ mutationFn: () => integrationsApi.authorize(item.id), onSuccess: (address) => window.location.assign(address) });
@@ -56,6 +63,7 @@ function ConnectPanel({ item }: { item: IntegrationItem }) {
       </div>
       {item.connect.kind === "oauth" ? (
         <>
+          {returned && !signIn.isPending && !signIn.isError && <p role="alert" className={errorNote}><TriangleAlert className="mt-0.5 size-4 shrink-0" />{returned}</p>}
           {signIn.isError && <p role="alert" className={errorNote}><TriangleAlert className="mt-0.5 size-4 shrink-0" />{problem(signIn.error, `${item.name} could not be opened. Try again.`)}</p>}
           <button type="button" className="primary-button justify-self-start" disabled={signIn.isPending} onClick={() => signIn.mutate()}><Link2 className="size-4" />{signIn.isPending ? `Opening ${item.name}…` : `Sign in to ${item.name}`}</button>
         </>
@@ -75,7 +83,7 @@ function ConnectPanel({ item }: { item: IntegrationItem }) {
   );
 }
 
-function IntegrationDrawer({ item, onClose }: { item: IntegrationItem; onClose: () => void }) {
+function IntegrationDrawer({ item, returned, onClose }: { item: IntegrationItem; returned?: string; onClose: () => void }) {
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState(false);
   const connected = item.connection.status === "connected";
@@ -94,7 +102,7 @@ function IntegrationDrawer({ item, onClose }: { item: IntegrationItem; onClose: 
         </header>
         <div className="grid content-start gap-5 overflow-y-auto p-6">
           <div className="flex gap-3 rounded-xl bg-[#f4f7f5] p-4 text-[13px] leading-6 text-copy"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-[#16815e]" /><span><strong className="font-semibold text-ink">What is read:</strong> {item.dataUsed}{!isFile && ` VivaWorkbench never changes anything in ${item.name}.`}</span></div>
-          {!isFile && !connected && <ConnectPanel item={item} />}
+          {!isFile && !connected && <ConnectPanel item={item} returned={returned} />}
           {(isFile || connected) && <ImportFlow key={item.id} item={item} />}
           {item.history.length > 0 && (
             <section>
@@ -141,6 +149,8 @@ export function LiveIntegrations() {
   const [category, setCategory] = useState<(typeof categories)[number]>("All");
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
+  // Why the last sign-in at another service failed, shown in that integration's panel until it is closed.
+  const [returned, setReturned] = useState<{ id: string; reason: string | null }>();
   const [requesting, setRequesting] = useState<string | null>(null);
   const list = catalogue.data ?? [];
 
@@ -161,7 +171,7 @@ export function LiveIntegrations() {
         .finally(() => void client.invalidateQueries({ queryKey: ["integrations"] }));
       return;
     }
-    notify("That could not be connected. Try again.");
+    if (params.get("status") === "error") setReturned({ id, reason: params.get("reason") });
   }, [client]);
 
   const matches = (text: string, kind: string) => (category === "All" || kind === category) && text.toLowerCase().includes(query.trim().toLowerCase());
@@ -256,7 +266,7 @@ export function LiveIntegrations() {
         </div>
       )}
 
-      {open && <IntegrationDrawer key={open.id} item={open} onClose={() => setOpenId(null)} />}
+      {open && <IntegrationDrawer key={open.id} item={open} returned={returned?.id === open.id ? returnProblem(open.name, returned.reason) : undefined} onClose={() => { setOpenId(null); setReturned(undefined); }} />}
       {requesting !== null && <RequestModal app={requesting} onClose={() => setRequesting(null)} />}
     </section>
   );
