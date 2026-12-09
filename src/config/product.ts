@@ -66,9 +66,9 @@ const pagePermission: Partial<Record<Page, Array<[PermissionResource, string]>>>
 };
 
 /** Pages with a real (API-backed) screen. Others exist only in the demo workspace. */
-const livePages = new Set<Page>(["dashboard", "bots", "inbox", "trash", "analytics", "participants", "roster", "people", "recruitment", "finance", "settings", "integrations", "access", "shifts", "notes", "incidents", "homes", "budgets", "leads"]);
+const livePages = new Set<Page>(["dashboard", "bots", "inbox", "trash", "analytics", "participants", "roster", "people", "recruitment", "finance", "settings", "integrations", "access", "shifts", "notes", "incidents", "homes", "budgets", "documents", "leads"]);
 /** Live-only screens: the demo workspace has no data behind them. */
-const liveOnlyPages = new Set<Page>(["shifts", "notes", "bots", "trash", "incidents", "homes", "budgets", "leads"]);
+const liveOnlyPages = new Set<Page>(["shifts", "notes", "bots", "trash", "incidents", "homes", "budgets", "documents", "leads"]);
 
 /** Whether the principal holds `resource.action`. Without a permission map (demo), owners and administrators hold everything. */
 export function can(subject: AccessSubject | null | undefined, resource: PermissionResource, action: string) {
@@ -96,8 +96,8 @@ export function canAccessPage(subject: AccessSubject | null | undefined, page: P
   // Workers read the roster only to see their own shifts; that lives on My shifts, not the manager board.
   if (page === "roster" && isFrontlineWorker(subject)) return false;
   const needs = pagePermission[page];
-  // Email is each person's own mailbox, so everyone signed in to a real workspace may open it.
-  if (!needs) return page === "dashboard" || page === "settings" || (page === "inbox" && !mock);
+  // Email is each person's own mailbox, and the policy library is for everyone who works for the business.
+  if (!needs) return page === "dashboard" || page === "settings" || ((page === "inbox" || page === "documents") && !mock);
   return needs.some(([resource, action]) => can(subject, resource, action));
 }
 

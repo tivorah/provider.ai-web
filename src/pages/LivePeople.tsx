@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowUpRight, BriefcaseBusiness, CalendarDays, CalendarSearch, RotateCcw, UserRoundX, ChevronRight, Clock3, Mail, Phone, Search, Sparkles, UserRoundCheck, UserRoundPlus, UsersRound, X, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, BriefcaseBusiness, CalendarDays, CalendarSearch, KeyRound, RotateCcw, UserRoundX, ChevronRight, Clock3, Mail, Phone, Search, Sparkles, UserRoundCheck, UserRoundPlus, UsersRound, X, type LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { api } from "../api";
 import { CountUp } from "../components/CountUp";
@@ -11,6 +11,7 @@ import { HeaderSkeleton, Skeleton, TableSkeleton } from "../components/Skeleton"
 import { can, canAccessPage } from "../config/product";
 import { RemoveWorker, useReturnWorker } from "../features/people/RemovePerson";
 import { AppAccessBadge, AppAccessCard } from "../features/people/AppAccess";
+import { AddWorkerByCode } from "../features/people/AddWorkerByCode";
 import { AvailabilityEditor } from "../features/availability/AvailabilityEditor";
 import { CredentialsCard } from "../features/people/CredentialsCard";
 import { openRosterFor } from "../features/roster/components/RosterFilter";
@@ -68,6 +69,8 @@ export function LivePeople() {
   const [noApp, setNoApp] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [byCode, setByCode] = useState(false);
+  const canLink = canManageTeam || can(session.data, "access", "manage");
   const [addError, setAddError] = useState("");
   const queryClient = useQueryClient();
   const addPerson = useMutation({
@@ -145,6 +148,7 @@ export function LivePeople() {
         {canRoster && <button className="secondary-button" onClick={() => navigate("roster")}><CalendarDays size={15} />Open roster</button>}
         {canRecruit && <button className="secondary-button" onClick={() => navigate("recruitment")}><BriefcaseBusiness size={15} />Hire through recruitment</button>}
         <ImportButton kinds={["workers"]} />
+        {canLink && <button className="secondary-button" onClick={() => setByCode(true)}><KeyRound size={15} />Add a worker by code</button>}
         {canRecruit && <button className="primary-button" onClick={() => { setAddError(""); setAdding(true); }}><UserRoundPlus size={15} />Add person</button>}
       </PageHeader>
 
@@ -300,6 +304,7 @@ export function LivePeople() {
           </aside>
         </div>
       )}
+      {byCode && <AddWorkerByCode people={((people.data ?? []) as Person[]).filter((person) => !["active", "off"].includes(accessStates[person.id] ?? "none"))} onClose={() => setByCode(false)} onAdded={(id) => setSelectedId(id)} />}
       {removingId && <RemoveWorker id={removingId} onClose={() => setRemovingId(null)} onDone={() => setSelectedId(null)} />}
     </section>
   );

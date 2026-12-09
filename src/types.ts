@@ -27,6 +27,8 @@ export type Page =
   | "homes"
   // NDIS plan budgets: each plan's money by support category, how fast it is going and when it runs out.
   | "budgets"
+  // Policies and procedures: the register, versions, reviews, and who has read and acknowledged what.
+  | "documents"
   // Enquiries from people who may become participants, and the conversation with each.
   | "leads";
 export type CandidateStage = "applied" | "screening" | "interview" | "offer" | "hired" | "rejected" | "withdrawn";
@@ -170,5 +172,5 @@ export interface Worker { id: string; firstName: string; lastName: string; email
 export interface Shift { id: string; participantId: string; participantName: string; employeeId?: string; workerName?: string; startsAt: string; endsAt: string; status: "draft" | "published" | "in_progress" | "completed" | "cancelled"; location: string; notes: string; completionNote?: string; clockedInAt?: string; clockedOutAt?: string; updatedAt?: string; /** The repeating schedule it was made from, and the date it stands for. */ scheduleId?: string; occursOn?: string; }
 export interface FinanceSnapshot { invoices: Array<{ id: string; participant: string; payer: string; period: string; amount: number; status: string; items: number }>; payroll: Array<{ id: string; employee: string; classification: string; ordinaryHours: number; overtimeHours: number; penaltyHours: number; allowances: number; grossPay: number; tax: number; superannuation: number; deductions: number; netPay: number; leaveHours: number; status: string }>; payPeriod?: { id: string; periodStart: string; periodEnd: string; paymentDate: string; status: string }; }
 /** A notification derived by the API from workspace data the signed-in role may see. `id` changes when the underlying facts change. */
-export interface AppNotification { id: string; kind: "roster" | "finance" | "workforce" | "bots" | "incidents" | "homes" | "leads" | "tasks" | "budgets"; severity: "info" | "warning" | "urgent"; title: string; detail: string; page: "dashboard" | "roster" | "finance" | "people" | "notes" | "shifts" | "bots" | "incidents" | "homes" | "leads" | "settings" | "budgets"; at: string; read: boolean; }
+export interface AppNotification { id: string; kind: "roster" | "finance" | "workforce" | "bots" | "incidents" | "homes" | "leads" | "tasks" | "budgets" | "documents"; severity: "info" | "warning" | "urgent"; title: string; detail: string; page: "dashboard" | "roster" | "finance" | "people" | "notes" | "shifts" | "bots" | "incidents" | "homes" | "leads" | "settings" | "budgets" | "documents"; at: string; read: boolean; }
 export interface NotificationFeed { items: AppNotification[]; unread: number; }

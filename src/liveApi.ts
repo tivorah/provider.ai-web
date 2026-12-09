@@ -145,7 +145,7 @@ export const financeApi = {
 };
 
 // ── Bots ─────────────────────────────────────────────────────────────────────
-export type BotKind = "shift_filler" | "timesheet_chaser" | "invoice_run" | "overdue_followup" | "note_checker" | "news_watch" | "roster_builder" | "lead_triage" | "budget_watch" | "custom";
+export type BotKind = "shift_filler" | "timesheet_chaser" | "invoice_run" | "overdue_followup" | "note_checker" | "news_watch" | "roster_builder" | "lead_triage" | "budget_watch" | "policy_watch" | "custom";
 /** A shape and a colour, as "apple:red" (or one of the first six names: sunny, sky, mint, plum, rose, slate). */
 export type BotPersona = string;
 export type BotNotify = "off" | "attention" | "always";
@@ -613,6 +613,33 @@ export const accessCodeApi = {
   signIn: (input: { code: string; email: string; password: string }) => post<Principal>("/v1/auth/access-code/sign-in", input),
   redeem: (code: string) => post<Principal & { alreadyMember?: boolean }>("/v1/auth/access-code/redeem", { code }),
 };
+/** Worker link codes: a worker makes a code from their own sign-in; another business enters it and confirms who they are. */
+export interface WorkerLinkPreview {
+  firstName: string; lastName: string; /** Masked: a•••s@gmail.com */ email: string; expiresAt: string;
+  membership: "active" | "suspended" | "none";
+  tiedRecord?: { id: string; name: string };
+  suggestions: Array<{ id: string; name: string; email: string; jobTitle: string; status: string; reason: "email" | "name" }>;
+  atLimit: boolean;
+}
+export type WorkerLinkChoice = { employeeId: string } | { newWorker: { jobTitle: string; employmentType: string; status: "active" | "onboarding" } };
+export const workerLinksApi = {
+  mine: () => request<{ data: { waiting?: { createdAt: string; expiresAt: string }; days: number } }>("/v1/me/link-code").then((result) => result.data),
+  make: () => post<{ code: string; createdAt: string; expiresAt: string }>("/v1/me/link-code"),
+  cancel: () => request<{ data: { cancelled: boolean } }>("/v1/me/link-code", { method: "DELETE" }).then((result) => result.data),
+  leave: (organisationId: string) => post<{ left: string; upcoming: number; next?: Principal }>(`/v1/me/businesses/${encodeURIComponent(organisationId)}/leave`),
+  check: (code: string) => post<WorkerLinkPreview>("/v1/workers/link-code/check", { code }),
+  accept: (input: { code: string } & WorkerLinkChoice) => post<{ employeeId: string; name: string; created: boolean; joined: boolean; reactivated: boolean; emailed: boolean }>("/v1/workers/link-code/accept", input),
+};
+
+export interface MergeBusiness { id: string; name: string; outcome: "moves" | "both"; role: string; switchedOff: boolean }
+export interface MergePreview { other: { name: string; email: string }; businesses: MergeBusiness[]; records: number; blocks: Array<{ code: string; message: string }>; confirmBy: string }
+/** Combining two sign-ins: the other one's email and password, then a code sent to it, then a look at what moves. */
+export const signInMergeApi = {
+  start: (input: { email: string; password: string }) => post<{ id: string; email: string; expiresAt: string; resendAfter: number }>("/v1/me/merge", input),
+  resend: (id: string) => post<{ expiresAt: string; resendAfter: number; sendsLeft: number }>(`/v1/me/merge/${encodeURIComponent(id)}/resend`),
+  verify: (id: string, code: string) => post<MergePreview>(`/v1/me/merge/${encodeURIComponent(id)}/verify`, { code }),
+  confirm: (id: string) => post<{ otherEmail: string; businesses: MergeBusiness[]; records: number }>(`/v1/me/merge/${encodeURIComponent(id)}/confirm`, {}),
+};
 
 export type TimesheetState = "waiting" | "approved" | "in_pay_run" | "paid";
 export interface MyClaim { id: string; kind: ClaimKind; quantity: number; amount: number; category?: ExpenseCategory; note: string; status: ClaimStatus; reason?: string; hasReceipt: boolean; needsReceipt: boolean; paid: boolean; autoApproved: boolean }
@@ -753,6 +780,52 @@ export const budgetsApi = {
   list: () => request<{ data: PlanBudget[]; meta: { ready: boolean; manage: boolean } }>("/v1/budgets"),
   forParticipant: (participantId: string, planId?: string) => request<{ data: PlanBudget | null; meta: { ready: boolean; manage: boolean } }>(`/v1/participants/${encodeURIComponent(participantId)}/budget${planId ? `?planId=${encodeURIComponent(planId)}` : ""}`),
   saveLines: (participantId: string, planId: string, lines: BudgetLineInput[]) => request<{ data: PlanBudget }>(`/v1/participants/${encodeURIComponent(participantId)}/plans/${encodeURIComponent(planId)}/budget`, { method: "PUT", body: JSON.stringify({ lines }) }).then((result) => result.data),
+};
+
+// ── Policies and procedures (document control) ──
+export type DocumentKind = "policy" | "procedure" | "form" | "guide" | "plan" | "other";
+export type DocumentArea = "governance" | "rights" | "supports" | "environment" | "workforce" | "incidents" | "risk" | "clinical" | "privacy" | "other";
+export type DocumentAudience = "everyone" | "roles" | "people" | "nobody";
+export type DocumentStatus = "draft" | "active" | "archived";
+export type DocumentReviewState = "not_set" | "overdue" | "due_soon" | "ok";
+export type DocumentReadState = "acknowledged" | "overdue" | "to_read" | "not_needed";
+export interface DocumentVersion { id: string; versionNo: number; status: "draft" | "published" | "superseded"; changeSummary?: string; needsAcknowledgement: boolean; fileName: string; contentType: string; sizeBytes: number; uploadedByName?: string; createdAt: string; publishedAt?: string; publishedByName?: string }
+export interface ControlledDocument {
+  id: string; reference: string; title: string; kind: DocumentKind; area: DocumentArea; summary?: string; status: DocumentStatus;
+  ownerId?: string; ownerName?: string; reviewMonths: number; nextReviewOn?: string; lastReviewedOn?: string; reviewState: DocumentReviewState;
+  audience: DocumentAudience; audienceRoles: Role[]; audienceUserIds: string[]; acknowledgeWithinDays: number;
+  current?: { id: string; versionNo: number; fileName: string; sizeBytes: number; needsAcknowledgement: boolean; publishedAt: string };
+  draft?: { id: string; versionNo: number; fileName: string; sizeBytes: number; needsAcknowledgement: boolean; changeSummary?: string };
+  required?: { versionNo: number; publishedAt: string };
+  readers: { required: number; acknowledged: number; opened: number; overdue: number; percent: number }; updatedAt: string;
+}
+export interface DocumentReader { userId: string; name: string; role: Role; state: DocumentReadState; openedAt?: string; acknowledgedAt?: string; acknowledgedVersionNo?: number; dueAt?: string }
+export interface ControlledDocumentDetail extends ControlledDocument { versions: DocumentVersion[]; people: DocumentReader[]; createdByName?: string; createdAt: string; today: string }
+export interface MyDocument extends Pick<ControlledDocument, "id" | "reference" | "title" | "kind" | "area" | "summary" | "ownerName" | "current" | "nextReviewOn"> { mine: boolean; state: DocumentReadState; openedAt?: string; acknowledgedAt?: string; dueAt?: string }
+export interface DocumentInput {
+  title: string; kind: DocumentKind; area: DocumentArea; reference?: string; summary?: string | null; ownerId?: string | null; reviewMonths: number;
+  audience: DocumentAudience; audienceRoles: Role[]; audienceUserIds: string[]; acknowledgeWithinDays: number; nextReviewOn?: string | null;
+}
+const documentPath = (id: string, rest = "") => `/v1/documents/${encodeURIComponent(id)}${rest}`;
+export const documentsApi = {
+  access: () => request<{ data: { read: boolean; manage: boolean; ready: boolean; emailReady: boolean } }>("/v1/documents/access").then((result) => result.data),
+  list: () => request<{ data: ControlledDocument[]; meta: { today: string; manage: boolean } }>("/v1/documents"),
+  mine: () => request<{ data: MyDocument[]; meta: { today: string } }>("/v1/documents/mine"),
+  get: (id: string) => request<{ data: ControlledDocumentDetail }>(documentPath(id)).then((result) => result.data),
+  options: () => request<{ data: { people: Array<{ userId: string; name: string; role: Role }>; references: string[] } }>("/v1/documents/options").then((result) => result.data),
+  create: (input: Omit<DocumentInput, "nextReviewOn">) => request<{ data: ControlledDocumentDetail }>("/v1/documents", { method: "POST", body: JSON.stringify(input) }).then((result) => result.data),
+  update: (id: string, input: Partial<DocumentInput>) => request<{ data: ControlledDocumentDetail }>(documentPath(id), { method: "PATCH", body: JSON.stringify(input) }).then((result) => result.data),
+  remove: (id: string) => request<void>(documentPath(id), { method: "DELETE" }),
+  uploadVersion: (id: string, file: File, fields: { changeSummary?: string; needsAcknowledgement: boolean }, onProgress?: (share: number) => void) =>
+    uploadFile<ControlledDocumentDetail>(documentPath(id, "/versions"), file, { ...(fields.changeSummary ? { changeSummary: fields.changeSummary } : {}), needsAcknowledgement: String(fields.needsAcknowledgement) }, onProgress),
+  discardDraft: (id: string) => request<{ data: ControlledDocumentDetail }>(documentPath(id, "/draft"), { method: "DELETE" }).then((result) => result.data),
+  publish: (id: string, input: { nextReviewOn?: string; notify: boolean }) => request<{ data: ControlledDocumentDetail; meta: { emailed: number; emailFailed: number } }>(documentPath(id, "/publish"), { method: "POST", body: JSON.stringify(input) }),
+  reviewed: (id: string, nextReviewOn?: string) => request<{ data: ControlledDocumentDetail }>(documentPath(id, "/reviewed"), { method: "POST", body: JSON.stringify(nextReviewOn ? { nextReviewOn } : {}) }).then((result) => result.data),
+  archive: (id: string, archived: boolean) => request<{ data: ControlledDocumentDetail }>(documentPath(id, "/archive"), { method: "POST", body: JSON.stringify({ archived }) }).then((result) => result.data),
+  remind: (id: string) => request<{ data: { sent: number; failed: number } }>(documentPath(id, "/remind"), { method: "POST" }).then((result) => result.data),
+  acknowledge: (id: string) => request<{ data: { versionId: string; versionNo: number; acknowledgedAt: string } }>(documentPath(id, "/acknowledge"), { method: "POST" }).then((result) => result.data),
+  download: (id: string, versionId: string) => downloadFile(documentPath(id, `/versions/${encodeURIComponent(versionId)}/download`)),
+  evidence: (id: string) => downloadFile(documentPath(id, "/acknowledgements.csv")),
 };
 
 export const homesApi = {

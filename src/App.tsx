@@ -85,6 +85,7 @@ const chunks = {
   IncidentsPage: () => import("./features/incidents/IncidentsPage"),
   HomesPage: () => import("./features/homes/HomesPage"),
   BudgetsPage: () => import("./features/budgets/BudgetsPage"),
+  DocumentsPage: () => import("./features/documents/DocumentsPage"),
   LeadsPage: () => import("./features/leads/LeadsPage"),
   NdisPage: () => import("./pages/NdisPage"),
   ProductPage: () => import("./pages/ProductPage"),
@@ -126,6 +127,7 @@ const TrashPage = lazy(() => chunks.TrashPage().then((module) => ({ default: mod
 const IncidentsPage = lazy(() => chunks.IncidentsPage().then((module) => ({ default: module.IncidentsPage })));
 const HomesPage = lazy(() => chunks.HomesPage().then((module) => ({ default: module.HomesPage })));
 const BudgetsPage = lazy(() => chunks.BudgetsPage().then((module) => ({ default: module.BudgetsPage })));
+const DocumentsPage = lazy(() => chunks.DocumentsPage().then((module) => ({ default: module.DocumentsPage })));
 const LeadsPage = lazy(() => chunks.LeadsPage().then((module) => ({ default: module.LeadsPage })));
 const NotificationsPage = lazy(() => chunks.NotificationsPage().then((module) => ({ default: module.NotificationsPage })));
 const StoryPage = lazy(() => chunks.StoryPage().then((module) => ({ default: module.StoryPage })));
@@ -138,10 +140,10 @@ const AcceptInvitation = lazy(() => chunks.AcceptInvitation().then((module) => (
 const JoinWithCode = lazy(() => chunks.JoinWithCode().then((module) => ({ default: module.JoinWithCode })));
 const pageChunks: Partial<Record<Page, (keyof typeof chunks)[]>> = isMockMode
   ? { participants: ["ParticipantDirectory"], roster: ["RosterPage"], people: ["PeoplePage"], recruitment: ["Recruitment"], goals: ["PerformanceGoals"], compliance: ["CompliancePage"], finance: ["FinancePage"], analytics: ["AnalyticsPage"], reports: ["Reports"], inbox: ["InboxPage"], integrations: ["IntegrationsPage"], access: ["AccessManagement"], settings: ["Settings"] }
-  : { bots: ["BotsPage"], trash: ["TrashPage"], participants: ["LiveParticipants"], roster: ["LiveRoster"], people: ["LivePeople"], recruitment: ["Recruitment"], goals: ["PerformanceGoals"], compliance: ["CompliancePage"], finance: ["LiveFinance"], analytics: ["AnalyticsPage"], reports: ["Reports"], inbox: ["InboxPage"], integrations: ["IntegrationsPage"], access: ["LiveAccess"], settings: ["LiveSettings"], shifts: ["MyShifts"], notes: ["ShiftNotesReview"], incidents: ["IncidentsPage"], homes: ["HomesPage"], budgets: ["BudgetsPage"], leads: ["LeadsPage"] };
+  : { bots: ["BotsPage"], trash: ["TrashPage"], participants: ["LiveParticipants"], roster: ["LiveRoster"], people: ["LivePeople"], recruitment: ["Recruitment"], goals: ["PerformanceGoals"], compliance: ["CompliancePage"], finance: ["LiveFinance"], analytics: ["AnalyticsPage"], reports: ["Reports"], inbox: ["InboxPage"], integrations: ["IntegrationsPage"], access: ["LiveAccess"], settings: ["LiveSettings"], shifts: ["MyShifts"], notes: ["ShiftNotesReview"], incidents: ["IncidentsPage"], homes: ["HomesPage"], budgets: ["BudgetsPage"], documents: ["DocumentsPage"], leads: ["LeadsPage"] };
 const preloadChunks = (page: Page) => { for (const name of pageChunks[page] ?? []) void chunks[name]().catch(() => {}); };
 
-const workspacePages: Page[] = ["dashboard", "notifications", "bots", "inbox", "trash", "analytics", "participants", "roster", "people", "recruitment", "compliance", "finance", "reports", "settings", "integrations", "access", "shifts", "notes", "incidents", "homes", "budgets", "leads"];
+const workspacePages: Page[] = ["dashboard", "notifications", "bots", "inbox", "trash", "analytics", "participants", "roster", "people", "recruitment", "compliance", "finance", "reports", "settings", "integrations", "access", "shifts", "notes", "incidents", "homes", "budgets", "documents", "leads"];
 /** `#/invite?token=…` — the public invitation acceptance page. Undefined when the address is anything else. */
 /** `#/join` — enter an access code from an employer. Public, like the invitation page. */
 const readJoin = () => window.location.hash.replace(/^#\/?/, "").split("?")[0] === "join";
@@ -805,6 +807,8 @@ function PageContent({ page, principal, onNavigate, rosterCreateRequest }: { pag
       return <HomesPage />;
     case "budgets":
       return <BudgetsPage />;
+    case "documents":
+      return <DocumentsPage />;
     case "leads":
       return <LeadsPage />;
     case "participants":

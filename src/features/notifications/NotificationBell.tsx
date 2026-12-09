@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, Bot, CalendarDays, CheckCheck, CircleDollarSign, House, Inbox, ListChecks, Siren, Users, WalletCards, type LucideIcon } from "lucide-react";
+import { Bell, Bot, CalendarDays, CheckCheck, CircleDollarSign, FileCheck2, House, Inbox, ListChecks, Siren, Users, WalletCards, type LucideIcon } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { isMockMode } from "../../api";
 import { Skeleton } from "../../components/Skeleton";
@@ -12,8 +12,8 @@ import { poll } from "../../realtime/liveUpdates";
 export const QUERY_KEY = ["notifications"] as const;
 const HOUR = 3_600_000;
 
-export const kindIcon: Record<AppNotification["kind"], LucideIcon> = { roster: CalendarDays, finance: CircleDollarSign, workforce: Users, bots: Bot, incidents: Siren, homes: House, leads: Inbox, tasks: ListChecks, budgets: WalletCards };
-export const kindLabel: Record<AppNotification["kind"], string> = { roster: "Roster", finance: "Finance", workforce: "Workforce", bots: "Bots", incidents: "Incidents", homes: "Homes", leads: "Leads", tasks: "Tasks", budgets: "Plan budgets" };
+export const kindIcon: Record<AppNotification["kind"], LucideIcon> = { roster: CalendarDays, finance: CircleDollarSign, workforce: Users, bots: Bot, incidents: Siren, homes: House, leads: Inbox, tasks: ListChecks, budgets: WalletCards, documents: FileCheck2 };
+export const kindLabel: Record<AppNotification["kind"], string> = { roster: "Roster", finance: "Finance", workforce: "Workforce", bots: "Bots", incidents: "Incidents", homes: "Homes", leads: "Leads", tasks: "Tasks", budgets: "Plan budgets", documents: "Policies" };
 export const severityChip: Record<AppNotification["severity"], string> = {
   urgent: "bg-danger/10 text-danger",
   warning: "bg-warning/10 text-warning",
