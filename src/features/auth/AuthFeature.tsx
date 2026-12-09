@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, Bell, Check, Eye, EyeOff, KeyRound, Mail, Navigation, ShieldCheck, Zap } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { api } from "../../api";
-import { isTwoStep, type TwoStepChallenge } from "../../liveApi";
+import { isTwoStep, passwordApi, type TwoStepChallenge } from "../../liveApi";
 import type { Principal } from "../../types";
 import { TwoStepForm } from "./TwoStepForm";
 
@@ -12,6 +12,13 @@ export function Auth({ onBack, initialMode = "register" }: { onBack?: () => void
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [challenge, setChallenge] = useState<TwoStepChallenge | null>(null);
+  /** Forgot password: null when signing in as usual; "asking" for the email box; the email once a link is on its way. */
+  const [forgot, setForgot] = useState<null | "asking" | { sentTo: string }>(null);
+  const askReset = useMutation({
+    mutationFn: (email: string) => passwordApi.forgot(email),
+    onSuccess: (_result, email) => setForgot({ sentTo: email }),
+    onError: (problem) => setError(problem instanceof Error ? problem.message : "That did not work. Try again."),
+  });
   const signedIn = (principal: Principal) => queryClient.setQueryData(["me"], principal);
   const mutation = useMutation({
     mutationFn: (values: Record<string, string>) =>
@@ -51,7 +58,10 @@ export function Auth({ onBack, initialMode = "register" }: { onBack?: () => void
       <div className="mx-auto my-auto w-full max-w-[400px] py-10">
         <div className="step-in flex flex-col items-center text-center">
           <img src="/brand/vivaworkbench-mark.png" alt="VivaWorkbench" className="size-12 object-contain" />
-          {challenge ? <>
+          {forgot ? <>
+            <h1 className="mt-5 text-[32px]! font-medium! leading-tight! tracking-[-.035em]! text-ink">{forgot === "asking" ? "Reset your password" : "Check your email"}</h1>
+            <p className="mb-0 mt-2 text-[15px] leading-6 text-copy">{forgot === "asking" ? "Enter the email you sign in with. We'll send a link to choose a new password." : `If ${forgot.sentTo} has a VivaWorkbench sign-in, a reset link is on its way. It works once, for an hour.`}</p>
+          </> : challenge ? <>
             <h1 className="mt-5 text-[32px]! font-medium! leading-tight! tracking-[-.035em]! text-ink">Check your email</h1>
             <p className="mb-0 mt-2 text-[15px] leading-6 text-copy">Your account uses two-step sign-in. Enter the code we just sent.</p>
           </> : <>
@@ -60,11 +70,18 @@ export function Auth({ onBack, initialMode = "register" }: { onBack?: () => void
           </>}
         </div>
         <div className="mt-9">
-          {challenge ? <TwoStepForm challenge={challenge} onSignedIn={signedIn} onRestart={() => { setChallenge(null); setError(""); setMode("login"); }} /> : <>
+          {forgot === "asking" ? <form onSubmit={(event) => { event.preventDefault(); setError(""); const email = new FormData(event.currentTarget).get("email")?.toString().trim() ?? ""; if (!/^\S+@\S+\.\S+$/.test(email)) { setError("Enter the email you sign in with."); return; } askReset.mutate(email); }} className="grid gap-4">
+            <label className="grid gap-1.5 text-[13px] font-medium text-ink">Work email<input className={field} name="email" type="email" required autoFocus autoComplete="email" placeholder="name@yourprovider.com.au" /></label>
+            {error && <p role="alert" className="m-0 rounded-lg border border-danger/20 bg-danger/5 p-3 text-sm text-danger">{error}</p>}
+            <button type="submit" disabled={askReset.isPending} className="primary-button mt-1 min-h-12! w-full justify-center rounded-lg! text-[15px]!">{askReset.isPending ? "Sending…" : "Send reset link"}<ArrowRight size={17} /></button>
+          </form> : forgot ? <div className="grid gap-3 text-center text-[14px] leading-6 text-copy">
+            <p className="m-0 rounded-lg bg-canvas p-4">Not there after a few minutes? Check your junk folder, or <button type="button" className="border-0 bg-transparent p-0 font-semibold text-ink hover:underline" onClick={() => { setError(""); setForgot("asking"); }}>send it again</button>.</p>
+          </div> : challenge ? <TwoStepForm challenge={challenge} onSignedIn={signedIn} onRestart={() => { setChallenge(null); setError(""); setMode("login"); }} /> : <>
           <form key={mode} onSubmit={submit} className="grid gap-4">
             {!signIn && <><label className="grid gap-1.5 text-[13px] font-medium text-ink">Organisation name<input className={field} name="organisationName" required minLength={2} autoComplete="organization" placeholder="Your organisation" /></label><div className="grid grid-cols-2 gap-3"><label className="grid gap-1.5 text-[13px] font-medium text-ink">First name<input className={field} name="firstName" required autoComplete="given-name" /></label><label className="grid gap-1.5 text-[13px] font-medium text-ink">Last name<input className={field} name="lastName" required autoComplete="family-name" /></label></div></>}
             <label className="grid gap-1.5 text-[13px] font-medium text-ink">Work email<input className={field} name="email" type="email" required autoComplete="email" placeholder="name@yourprovider.com.au" /></label>
             <label className="grid gap-1.5 text-[13px] font-medium text-ink">Password<span className="relative"><input className={`${field} pr-14`} name="password" type={showPassword ? "text" : "password"} required minLength={signIn ? 1 : 12} autoComplete={signIn ? "current-password" : "new-password"} placeholder={signIn ? "Enter your password" : "At least 12 characters"} /><button type="button" className="absolute right-1 top-0.5 grid size-11 place-items-center rounded-lg border-0 bg-transparent text-muted" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></span></label>
+            {signIn && <button type="button" className="-mt-2 justify-self-end border-0 bg-transparent p-0 text-[13px] font-medium text-copy hover:text-ink hover:underline" onClick={() => { setError(""); setForgot("asking"); }}>Forgot your password?</button>}
             {error && <p role="alert" className="m-0 rounded-lg border border-danger/20 bg-danger/5 p-3 text-sm text-danger">{error}</p>}
             <button type="submit" disabled={mutation.isPending} className="primary-button mt-1 min-h-12! w-full justify-center rounded-lg! text-[15px]!">{mutation.isPending ? "Please wait…" : signIn ? "Continue" : "Create workspace"}<ArrowRight size={17} /></button>
           </form>
@@ -75,7 +92,7 @@ export function Auth({ onBack, initialMode = "register" }: { onBack?: () => void
           </>}
         </div>
       </div>
-      <p className="m-0 pb-2 text-center text-sm text-copy">{signIn ? "New to VivaWorkbench?" : "Already have a workspace?"} <button type="button" disabled={mutation.isPending} onClick={challenge ? () => { setChallenge(null); setError(""); setMode("login"); } : switchMode} className="border-0 bg-transparent font-semibold text-brand-700 hover:underline">{challenge ? "Start again" : signIn ? "Create a workspace" : "Log in"}</button></p>
+      {forgot ? <p className="m-0 pb-2 text-center text-sm text-copy">Remembered it? <button type="button" onClick={() => { setForgot(null); setError(""); setMode("login"); }} className="border-0 bg-transparent font-semibold text-brand-700 hover:underline">Back to sign in</button></p> : <p className="m-0 pb-2 text-center text-sm text-copy">{signIn ? "New to VivaWorkbench?" : "Already have a workspace?"} <button type="button" disabled={mutation.isPending} onClick={challenge ? () => { setChallenge(null); setError(""); setMode("login"); } : switchMode} className="border-0 bg-transparent font-semibold text-brand-700 hover:underline">{challenge ? "Start again" : signIn ? "Create a workspace" : "Log in"}</button></p>}
     </section>
     <AuthShowcase />
   </main>;

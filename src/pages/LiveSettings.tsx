@@ -9,6 +9,7 @@ import { AiCreditsSection } from "../features/ai-usage/AiCredits";
 import { liveApi } from "../liveApi";
 import { SecuritySettings } from "../features/auth/SecuritySettings";
 import { LinkedBusinesses } from "../features/workspaces/LinkedBusinesses";
+import { DeleteAccount } from "../features/auth/DeleteAccount";
 import type { Page, Principal } from "../types";
 
 const navigate = (detail: Page) => window.dispatchEvent(new CustomEvent("provider-navigate", { detail }));
@@ -118,6 +119,7 @@ export function LiveSettings({ principal }: { principal: Principal }) {
               <span className="grid size-14 shrink-0 place-items-center rounded-full bg-pine-800 text-base font-semibold text-[#fff]">{`${principal.firstName[0] ?? ""}${principal.lastName[0] ?? ""}`}</span>
               <dl className="m-0 grid flex-1 gap-2.5 sm:grid-cols-2"><Fact label="Name" value={`${principal.firstName} ${principal.lastName}`} /><Fact label="Email" value={principal.email} /></dl>
             </div>
+            <DeleteAccount principal={principal} />
           </Card>
 
           <div className="xl:col-span-2">

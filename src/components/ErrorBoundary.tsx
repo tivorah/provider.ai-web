@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { reportCrash } from "../ops/crashReports";
 
 /**
  * Keeps a fault on one screen from blanking the whole app. The rest of the workspace (sidebar, top bar)
@@ -7,7 +8,7 @@ import { Component, type ErrorInfo, type ReactNode } from "react";
 export class ErrorBoundary extends Component<{ children: ReactNode; resetKey?: string }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
-  componentDidCatch(error: Error, info: ErrorInfo) { console.error("Screen failed to render", error, info.componentStack); }
+  componentDidCatch(error: Error, info: ErrorInfo) { console.error("Screen failed to render", error, info.componentStack); reportCrash(error); }
   // Moving to another screen clears the fault.
   componentDidUpdate(previous: { resetKey?: string }) { if (this.state.failed && previous.resetKey !== this.props.resetKey) this.setState({ failed: false }); }
   render() {

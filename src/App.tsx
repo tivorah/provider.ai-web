@@ -95,6 +95,7 @@ const chunks = {
   ShiftNotesReview: () => import("./pages/ShiftNotesReview"),
   AcceptInvitation: () => import("./pages/AcceptInvitation"),
   JoinWithCode: () => import("./pages/JoinWithCode"),
+  ResetPassword: () => import("./pages/ResetPassword"),
 };
 const Auth = lazy(() => chunks.Auth().then((module) => ({ default: module.Auth })));
 const Recruitment = lazy(() => chunks.Recruitment().then((module) => ({ default: module.Recruitment })));
@@ -138,6 +139,7 @@ const MyShifts = lazy(() => chunks.MyShifts().then((module) => ({ default: modul
 const ShiftNotesReview = lazy(() => chunks.ShiftNotesReview().then((module) => ({ default: module.ShiftNotesReview })));
 const AcceptInvitation = lazy(() => chunks.AcceptInvitation().then((module) => ({ default: module.AcceptInvitation })));
 const JoinWithCode = lazy(() => chunks.JoinWithCode().then((module) => ({ default: module.JoinWithCode })));
+const ResetPassword = lazy(() => chunks.ResetPassword().then((module) => ({ default: module.ResetPassword })));
 const pageChunks: Partial<Record<Page, (keyof typeof chunks)[]>> = isMockMode
   ? { participants: ["ParticipantDirectory"], roster: ["RosterPage"], people: ["PeoplePage"], recruitment: ["Recruitment"], goals: ["PerformanceGoals"], compliance: ["CompliancePage"], finance: ["FinancePage"], analytics: ["AnalyticsPage"], reports: ["Reports"], inbox: ["InboxPage"], integrations: ["IntegrationsPage"], access: ["AccessManagement"], settings: ["Settings"] }
   : { bots: ["BotsPage"], trash: ["TrashPage"], participants: ["LiveParticipants"], roster: ["LiveRoster"], people: ["LivePeople"], recruitment: ["Recruitment"], goals: ["PerformanceGoals"], compliance: ["CompliancePage"], finance: ["LiveFinance"], analytics: ["AnalyticsPage"], reports: ["Reports"], inbox: ["InboxPage"], integrations: ["IntegrationsPage"], access: ["LiveAccess"], settings: ["LiveSettings"], shifts: ["MyShifts"], notes: ["ShiftNotesReview"], incidents: ["IncidentsPage"], homes: ["HomesPage"], budgets: ["BudgetsPage"], documents: ["DocumentsPage"], leads: ["LeadsPage"] };
@@ -147,6 +149,8 @@ const workspacePages: Page[] = ["dashboard", "notifications", "bots", "inbox", "
 /** `#/invite?token=…` — the public invitation acceptance page. Undefined when the address is anything else. */
 /** `#/join` — enter an access code from an employer. Public, like the invitation page. */
 const readJoin = () => window.location.hash.replace(/^#\/?/, "").split("?")[0] === "join";
+/** `#/reset-password?token=…` — the link in a forgot-password email. Public. */
+const readResetToken = () => (window.location.hash.replace(/^#\/?/, "").split("?")[0] === "reset-password" ? new URLSearchParams(window.location.hash.split("?")[1] ?? "").get("token") ?? "" : undefined);
 const readInviteToken = () => (window.location.hash.replace(/^#\/?/, "").split("?")[0] === "invite" ? new URLSearchParams(window.location.hash.split("?")[1] ?? "").get("token") ?? "" : undefined);
 
 export function App() {
@@ -175,6 +179,7 @@ export function App() {
   const landing = useRef<"explicit" | "pending" | "done">(workspacePages.includes(window.location.hash.replace(/^#\/?/, "").split("?")[0] as Page) ? "explicit" : "pending");
   const [inviteToken, setInviteToken] = useState(readInviteToken);
   const [joining, setJoining] = useState(readJoin);
+  const [resetToken, setResetToken] = useState(readResetToken);
   // Cross-fade between workspaces where the browser supports view transitions.
   const changePage = (next: Page) => {
     const doc = document as Document & { startViewTransition?: (update: () => void) => unknown };
@@ -287,7 +292,7 @@ export function App() {
   useEffect(() => {
     if (!session.data) return;
     const current = window.location.hash.replace(/^#\/?/, "").split("?")[0];
-    if (current.startsWith("careers/") || current === "jobs" || current === "invite" || current === "join") return;
+    if (current.startsWith("careers/") || current === "jobs" || current === "invite" || current === "join" || current === "reset-password") return;
     // A signed-in person never stays on #/auth or a public route; an inaccessible page falls back to their home page.
     const home = defaultPage(session.data);
     const firstLanding = landing.current === "pending";
@@ -300,7 +305,7 @@ export function App() {
   // While the session is still being checked on a device that was signed in, the loading outline is already the workspace:
   // it keeps the saved theme (as the first paint in index.html does) instead of flashing light before going dark.
   const resuming = session.isLoading && wasSignedIn() && window.location.hash.replace(/^#\/?/, "").split("?")[0] !== "auth";
-  const inWorkspace = (Boolean(session.data) || resuming) && !careersSlug && !onJobBoard && !joining && inviteToken === undefined;
+  const inWorkspace = (Boolean(session.data) || resuming) && !careersSlug && !onJobBoard && !joining && inviteToken === undefined && resetToken === undefined;
   useEffect(() => {
     const apply = () => applyTheme(inWorkspace);
     apply();
@@ -364,6 +369,7 @@ export function App() {
       setCareersSlug(readCareersSlug());
       setInviteToken(readInviteToken());
       setJoining(readJoin());
+      setResetToken(readResetToken());
       setOnJobBoard(readBoard());
       // Browser back / forward between workspace pages.
       const fromHash = window.location.hash.replace(/^#\/?/, "").split("?")[0] as Page;
@@ -380,6 +386,8 @@ export function App() {
   if (careersSlug) return <Suspense fallback={<CareersSkeleton embedded={window.location.hash.includes("embed=1")} />}><Careers slug={careersSlug} embedded={window.location.hash.includes("embed=1")} /></Suspense>;
   // Invitation links (#/invite?token=…) are public; a signed-in visitor is told accepting switches account.
   // Access codes (#/join) are public too; a signed-in visitor can add the business to the sign-in they are using.
+  // Forgot-password links (#/reset-password?token=…) are public.
+  if (resetToken !== undefined) return <Suspense fallback={<AuthSkeleton />}><ResetPassword token={resetToken} onHome={() => { history.replaceState(null, "", `${window.location.pathname}${window.location.search}#/`); setResetToken(undefined); setPublicView("home"); }} /></Suspense>;
   if (joining) return <Suspense fallback={<AuthSkeleton />}><JoinWithCode signedInAs={session.data} onHome={() => { history.replaceState(null, "", `${window.location.pathname}${window.location.search}#/`); setJoining(false); setPublicView("home"); }} /></Suspense>;
   if (inviteToken !== undefined) return <Suspense fallback={<AuthSkeleton />}><AcceptInvitation token={inviteToken} signedInAs={session.data} onHome={() => { history.replaceState(null, "", `${window.location.pathname}${window.location.search}#/`); setInviteToken(undefined); setPublicView("home"); }} /></Suspense>;
   // The shared job board (#/jobs) is public too.

@@ -631,6 +631,16 @@ export const workerLinksApi = {
   accept: (input: { code: string } & WorkerLinkChoice) => post<{ employeeId: string; name: string; created: boolean; joined: boolean; reactivated: boolean; emailed: boolean }>("/v1/workers/link-code/accept", input),
 };
 
+/** Forgot password: a reset link by email, then a new password from that link. Both work without a session. */
+export const passwordApi = {
+  forgot: (email: string) => post<{ sent: boolean; message: string }>("/v1/auth/password/forgot", { email }),
+  reset: (token: string, password: string) => post<{ reset: boolean }>("/v1/auth/password/reset", { token, password }),
+};
+/** Delete my account: whether it can be closed now, and closing it with the password again. */
+export const closeAccountApi = {
+  check: () => request<{ data: { canClose: boolean; soleOwnerOf: string[] } }>("/v1/me/close-account").then((result) => result.data),
+  close: (password: string) => post<{ closed: boolean }>("/v1/me/close-account", { password }),
+};
 export interface MergeBusiness { id: string; name: string; outcome: "moves" | "both"; role: string; switchedOff: boolean }
 export interface MergePreview { other: { name: string; email: string }; businesses: MergeBusiness[]; records: number; blocks: Array<{ code: string; message: string }>; confirmBy: string }
 /** Combining two sign-ins: the other one's email and password, then a code sent to it, then a look at what moves. */
