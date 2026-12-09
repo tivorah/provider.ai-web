@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, Building2, Check, Gauge, LockKeyhole, LogOut, Monitor, Plug, Sparkles, UserRound, UsersRound, type LucideIcon, Link2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { PageHeader } from "../components/PageHeader";
@@ -8,6 +8,7 @@ import { can, canAccessPage, displayRoleName } from "../config/product";
 import { AiCreditsSection } from "../features/ai-usage/AiCredits";
 import { liveApi } from "../liveApi";
 import { SecuritySettings } from "../features/auth/SecuritySettings";
+import { LinkedBusinesses } from "../features/workspaces/LinkedBusinesses";
 import type { Page, Principal } from "../types";
 
 const navigate = (detail: Page) => window.dispatchEvent(new CustomEvent("provider-navigate", { detail }));
@@ -53,30 +54,6 @@ function StatusPill({ on, onLabel, offLabel }: { on: boolean; onLabel: string; o
   return <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-semibold ${on ? "bg-[#e3f5ec] text-[#16815e]" : "bg-[#ebf0ed] text-muted"}`}><i className={`size-1.5 rounded-full ${on ? "bg-[#16815e]" : "bg-[#a3a69d]"}`} />{on ? onLabel : offLabel}</span>;
 }
 
-/** Every business this person belongs to. They are linked through the one sign-in, so there is one password and one place to switch. */
-function LinkedBusinesses({ principal }: { principal: Principal }) {
-  const queryClient = useQueryClient();
-  const list = useQuery({ queryKey: ["workspaces"], queryFn: liveApi.workspaces, staleTime: 60_000 });
-  const change = useMutation({
-    mutationFn: liveApi.switchWorkspace,
-    onSuccess: (next) => { void queryClient.cancelQueries(); queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== "me" }); queryClient.setQueryData(["me"], next); window.dispatchEvent(new CustomEvent("provider-notice", { detail: `You are now in ${next.organisation.name}.` })); },
-  });
-  const businesses = list.data?.workspaces ?? [];
-  if (businesses.length < 2) return null;
-  return (
-    <Card id="businesses" icon={Link2} title="Linked businesses" description={`Businesses linked to you through one sign-in (${list.data?.linkedThrough ?? principal.email}). Their records are kept separate.`}>
-      <ul className="m-0 grid list-none gap-2 p-0">{businesses.map((business) => { const current = business.id === principal.organisation.id; return (
-        <li key={business.id} className={`grid items-center gap-3 rounded-xl border p-3 sm:grid-cols-[auto_1fr_auto] ${current ? "border-[#dfe4e1] bg-[#f4f6f5]" : "border-line bg-white"}`}>
-          <span className="grid size-10 place-items-center rounded-lg bg-pine-900 text-[12px] font-semibold text-[#fff]">{business.name.split(" ").slice(0, 2).map((word) => word[0]).join("").toUpperCase()}</span>
-          <div className="min-w-0 leading-5"><strong className="block truncate text-[14px] font-semibold text-ink">{business.name}</strong><span className="block truncate text-[12.5px] text-muted">{business.role.replace(/_/g, " ").replace(/^\w/, (letter) => letter.toUpperCase())} · {business.contactEmail ?? `uses ${list.data?.linkedThrough ?? principal.email}`}</span></div>
-          {current ? <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-ink"><Check size={14} />You are here</span> : <button className="secondary-button min-h-9!" disabled={change.isPending} onClick={() => change.mutate(business.id)}>{change.isPending && change.variables === business.id ? "Switching…" : "Switch to this business"}</button>}
-        </li>
-      ); })}</ul>
-      <p className="m-0 mt-3 text-[12.5px] text-muted">To add another business, open the business menu at the top of the sidebar.</p>
-    </Card>
-  );
-}
-
 export function LiveSettings({ principal }: { principal: Principal }) {
   const role = principal.role;
   const canWorkforce = canAccessPage(principal, "people");
@@ -101,6 +78,7 @@ export function LiveSettings({ principal }: { principal: Principal }) {
 
   const sections = [
     { id: "workspace", label: "Workspace", icon: Building2 },
+    { id: "businesses", label: "Linked businesses", icon: Link2 },
     { id: "account", label: "Your account", icon: UserRound },
     { id: "display", label: "Display", icon: Monitor },
     ...(canWorkforce ? [{ id: "team", label: "Team", icon: UsersRound }] : []),
@@ -132,7 +110,7 @@ export function LiveSettings({ principal }: { principal: Principal }) {
             </dl>
           </Card>
 
-          <LinkedBusinesses principal={principal} />
+          <div className="xl:col-span-2"><LinkedBusinesses principal={principal} Card={Card} /></div>
 
           <Card id="account" icon={UserRound} title="Your account" description="How you are signed in."
             action={<button className="secondary-button text-danger" onClick={signOut} disabled={signingOut}><LogOut size={15} />{signingOut ? "Signing out…" : "Sign out"}</button>}>

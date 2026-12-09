@@ -57,6 +57,8 @@ const pagePermission: Partial<Record<Page, Array<[PermissionResource, string]>>>
   // Bots act across the roster and finance, so they are for people who administer the organisation.
   // Who lives where is part of a participant's record.
   homes: [["participants", "read"]],
+  // A plan's money is part of the participant's record and of finance.
+  budgets: [["participants", "read"], ["finance", "read"]],
   leads: [["leads", "read"]],
   bots: [["organisation", "admin"]],
   // Anyone who can delete something that goes to Trash can open it; the list shows only what they could delete.
@@ -64,9 +66,9 @@ const pagePermission: Partial<Record<Page, Array<[PermissionResource, string]>>>
 };
 
 /** Pages with a real (API-backed) screen. Others exist only in the demo workspace. */
-const livePages = new Set<Page>(["dashboard", "bots", "inbox", "trash", "analytics", "participants", "roster", "people", "recruitment", "finance", "settings", "integrations", "access", "shifts", "notes", "incidents", "homes", "leads"]);
+const livePages = new Set<Page>(["dashboard", "bots", "inbox", "trash", "analytics", "participants", "roster", "people", "recruitment", "finance", "settings", "integrations", "access", "shifts", "notes", "incidents", "homes", "budgets", "leads"]);
 /** Live-only screens: the demo workspace has no data behind them. */
-const liveOnlyPages = new Set<Page>(["shifts", "notes", "bots", "trash", "incidents", "homes", "leads"]);
+const liveOnlyPages = new Set<Page>(["shifts", "notes", "bots", "trash", "incidents", "homes", "budgets", "leads"]);
 
 /** Whether the principal holds `resource.action`. Without a permission map (demo), owners and administrators hold everything. */
 export function can(subject: AccessSubject | null | undefined, resource: PermissionResource, action: string) {

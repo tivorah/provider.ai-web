@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   AlertCircle, ArrowRight, ArrowUpRight, CalendarCheck2, CalendarDays, CalendarPlus, Check, CircleDollarSign, Clock3,
-  Cake, CalendarClock, ClipboardCheck, FileText, FileWarning, Gauge, LayoutGrid, ListChecks, Megaphone, NotebookPen, RefreshCw, ShieldCheck, Sparkles, UserPlus, UsersRound, type LucideIcon,
+  Cake, CalendarClock, ClipboardCheck, FileText, FileWarning, Gauge, LayoutGrid, ListChecks, Megaphone, NotebookPen, RefreshCw, ShieldCheck, Sparkles, UserPlus, UsersRound, WalletCards, type LucideIcon,
 } from "lucide-react";
 import { useState, type CSSProperties } from "react";
 import { api, isMockMode } from "../api";
@@ -11,6 +11,7 @@ import { fetchNoteCount, noteCountKey } from "../features/shift-notes/counts";
 import { BotsAtWork } from "../features/bots/BotCrew";
 import { DashboardSkeleton } from "../features/dashboard";
 import { AiCreditsWidget } from "../features/ai-usage/AiCredits";
+import { BudgetsWidget } from "../features/budgets/BudgetsWidget";
 import { Announcements, Celebrations, ExpiringDocuments, Onboarding, ParticipantCompliance, PlansEnding, Reviews, TeamSnapshot, tileColumns, WorkerCompliance } from "../features/dashboard/InsightWidgets";
 import { WidgetBoard, type BoardWidget } from "../features/dashboard/WidgetBoard";
 import { AppointmentsWidget, TasksWidget } from "../features/dashboard/PlannerWidgets";
@@ -191,6 +192,7 @@ export function Dashboard() {
     ...(insights?.participantCompliance ? [{ id: "participant-compliance", title: "Participant compliance", description: "Each participant’s required records", icon: ClipboardCheck, size: "medium" as const, content: <ParticipantCompliance data={insights.participantCompliance} /> }] : []),
     ...(insights?.celebrations ? [{ id: "celebrations", title: "Celebrations", description: "Birthdays and work anniversaries", icon: Cake, size: "medium" as const, content: <Celebrations items={insights.celebrations} /> }] : []),
     ...(insights?.plansEnding ? [{ id: "plans-ending", title: "Plans & agreements ending", description: "NDIS plans and service agreements due for renewal", icon: CalendarClock, size: "medium" as const, content: <PlansEnding items={insights.plansEnding} /> }] : []),
+    ...(!isMockMode && session.data?.permissions && (can(session.data, "participants", "read") || can(session.data, "finance", "read")) ? [{ id: "plan-budgets", title: "Plan budgets", description: "Plans booked past their budget, running out early or hardly used", icon: WalletCards, size: "medium" as const, content: <BudgetsWidget /> }] : []),
     ...(insights?.reviews ? [{ id: "reviews", title: "Performance reviews", description: "Reviews due or overdue", icon: ClipboardCheck, size: "medium" as const, content: <Reviews items={insights.reviews} /> }] : []),
     ...(insights?.onboarding ? [{ id: "onboarding", title: "Onboarding", description: "New starters and what they still need", icon: UserPlus, size: "medium" as const, content: <Onboarding items={insights.onboarding} /> }] : []),
     ...(!isMockMode && session.data?.permissions && can(session.data, "ai_usage", "read") ? [{ id: "ai-credits", title: "AI credits", description: "This month's AI use, the forecast and days to the reset", icon: Gauge, size: "medium" as const, content: <AiCreditsWidget /> }] : []),

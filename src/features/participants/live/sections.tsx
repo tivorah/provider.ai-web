@@ -6,6 +6,7 @@ import { Select } from "../../../components/Select";
 import { homesApi, liveApi } from "../../../liveApi";
 import type { NoteCategory, ParticipantContact, ParticipantNote, ParticipantPlan, ParticipantRecord, ServiceAgreement, Shift, TimelineItem, TimelineKind } from "../../../types";
 import { AgreementModal, ConfirmModal, ContactModal, PlanModal, SignAgreementModal } from "./forms";
+import { PlanBudgetCard } from "../../budgets/PlanBudgetCard";
 import { agreementNext, calendarDate, Card, EmptyState, endsIn, Fact, formatDate, formatDayTime, formatLongDay, formatMoney, formatTime, hoursOf, initialsOf, managementLabel, navigate, noteCategories, notify, planState, plural, problemFrom, sentence, startOfToday, StatusPill, todayIso, trimNumber, Unavailable, useRecordMutation } from "./shared";
 
 export type RecordTab = "overview" | "plan" | "shifts" | "schedules" | "documents" | "contacts" | "agreements" | "notes" | "timeline";
@@ -160,11 +161,12 @@ export function PlanTab({ record, canManage }: TabProps) {
   const addButton = canManage && <button className="secondary-button" onClick={() => setEditing("new")}><Plus size={15} />Add plan</button>;
   return (
     <div className="grid gap-5">
-      {current ? (
+      {current ? (<>
         <Card title={planState(current).state === "upcoming" ? "Next plan" : planState(current).state === "ended" ? "Most recent plan" : "Current plan"} action={<>{canManage && <button className="secondary-button" onClick={() => setEditing(current)}><Pencil size={15} />Edit plan</button>}{addButton}</>}>
           <PlanProgress plan={current} />
         </Card>
-      ) : (
+        <PlanBudgetCard participantId={record.participant.id} planId={current.id} Card={Card} />
+      </>) : (
         <Card><EmptyState icon={WalletCards} title="No plan on file" body={canManage ? "Add the participant’s NDIS plan to track its dates and total funding." : "No NDIS plan has been recorded for this participant."} action={addButton || undefined} /></Card>
       )}
       {record.plans.length > 0 && (

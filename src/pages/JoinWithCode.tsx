@@ -96,16 +96,17 @@ export function JoinWithCode({ signedInAs, onHome }: { signedInAs?: Principal | 
         ) : (
           <div className="grid gap-5">
             <button type="button" onClick={() => { setPreview(null); setError(""); }} className="inline-flex w-fit items-center gap-1.5 border-0 bg-transparent p-0 text-[13px] font-semibold text-muted hover:text-ink"><ArrowLeft size={15} />Different code</button>
-            <div><h1 className="text-[28px]! font-semibold! leading-tight! tracking-[-.035em]! text-ink">Hi {preview.firstName}, join {preview.organisationName}</h1>
+            <div><h1 className="text-[28px]! font-semibold! leading-tight! tracking-[-.035em]! text-ink">{preview.firstName ? `Hi ${preview.firstName}, join ${preview.organisationName}` : `Join ${preview.organisationName}`}</h1>
               <p className="mt-2 text-[15px] leading-6 text-muted">{mode === "new" ? "Choose a password to finish setting up your sign-in." : mode === "existing" ? "You already use VivaWorkbench. Sign in and this business is added to your account." : "Add this business to the account you're signed in with."}</p></div>
             <dl className="pop-in m-0 grid gap-2 rounded-2xl border border-[#dfe4e1] bg-[#f4f6f5] p-4">
               <div className="flex items-center gap-3"><Building2 className="size-4 shrink-0 text-ink" /><dt className="sr-only">Business</dt><dd className="m-0 truncate text-[14px] font-semibold text-ink">{preview.organisationName}</dd></div>
-              <div className="flex items-center gap-3"><UserRound className="size-4 shrink-0 text-ink" /><dt className="text-[13px] text-muted">Email on file</dt><dd className="m-0 truncate text-[13px] text-copy">{preview.email}</dd></div>
-              <div className="flex items-center gap-3"><KeyRound className="size-4 shrink-0 text-ink" /><dt className="text-[13px] text-muted">Code works until</dt><dd className="m-0 text-[13px] text-copy">{dayOnly.format(new Date(preview.expiresAt))}</dd></div>
+              {preview.kind === "member" && preview.roleName && <div className="flex items-center gap-3"><Check className="size-4 shrink-0 text-ink" /><dt className="text-[13px] text-muted">Your access</dt><dd className="m-0 truncate text-[13px] font-semibold text-ink">{preview.roleName}</dd></div>}
+              <div className="flex items-center gap-3"><UserRound className="size-4 shrink-0 text-ink" /><dt className="text-[13px] text-muted">{preview.kind === "member" ? "Code is for" : "Email on file"}</dt><dd className="m-0 truncate text-[13px] text-copy">{preview.email}</dd></div>
+              <div className="flex items-center gap-3"><KeyRound className="size-4 shrink-0 text-ink" /><dt className="text-[13px] text-muted">Code works until</dt><dd className="m-0 text-[13px] text-copy">{preview.expiresAt ? dayOnly.format(new Date(preview.expiresAt)) : "It is used or cancelled"}</dd></div>
             </dl>
             {mode === "current" && signedInAs ? (
               <div className="grid gap-3">
-                <p className="m-0 rounded-lg border border-line bg-canvas p-3 text-[13px] text-copy">Signed in as <strong className="font-semibold text-ink">{signedInAs.email}</strong>. {preview.organisationName} will use this sign-in for your shifts.</p>
+                <p className="m-0 rounded-lg border border-line bg-canvas p-3 text-[13px] text-copy">Signed in as <strong className="font-semibold text-ink">{signedInAs.email}</strong>. {preview.kind === "member" ? `${preview.organisationName} is added to this sign-in, beside your other businesses.` : `${preview.organisationName} will use this sign-in for your shifts.`}</p>
                 {error && <p role="alert" className="m-0 rounded-lg border border-danger/20 bg-danger/5 p-3 text-sm text-danger">{error}</p>}
                 <button type="button" className="primary-button min-h-12! text-[15px]!" disabled={busy} onClick={() => { setError(""); redeem.mutate(); }}>{redeem.isPending ? "Adding…" : `Add ${preview.organisationName}`}<ArrowRight size={17} /></button>
                 <button type="button" className="secondary-button min-h-11!" onClick={() => { setError(""); setMode(preview.accountExists ? "existing" : "new"); }}>Use a different sign-in</button>
@@ -119,7 +120,7 @@ export function JoinWithCode({ signedInAs, onHome }: { signedInAs?: Principal | 
                 {password("password", "Choose a password", "new-password", "At least 12 characters")}
                 {password("confirm", "Confirm password", "new-password")}
                 {error && <p role="alert" className="m-0 rounded-lg border border-danger/20 bg-danger/5 p-3 text-sm text-danger">{error}</p>}
-                <button type="submit" disabled={busy} className="primary-button mt-1 min-h-12! text-[15px]!">{activate.isPending ? "Setting up…" : "Set up and open my shifts"}<ArrowRight size={17} /></button>
+                <button type="submit" disabled={busy} className="primary-button mt-1 min-h-12! text-[15px]!">{activate.isPending ? "Setting up…" : preview.kind === "member" ? `Set up and open ${preview.organisationName}` : "Set up and open my shifts"}<ArrowRight size={17} /></button>
                 <p className="m-0 text-center text-[13px] text-muted">Already use VivaWorkbench for another business? <button type="button" className="border-0 bg-transparent p-0 font-semibold text-ink hover:underline" onClick={() => { setError(""); setMode("existing"); }}>Sign in instead</button></p>
               </form>
             ) : (

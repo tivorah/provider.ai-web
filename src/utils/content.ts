@@ -1,4 +1,4 @@
-import { BookOpenCheck, BriefcaseBusiness, CalendarCheck2, CalendarDays, NotebookPen, UserCog, CircleDollarSign, ChartNoAxesCombined, ClipboardCheck, FolderOpen, LayoutDashboard, Plug, Settings, ShieldCheck, Users, UsersRound, type LucideIcon, Bot, Trash2, ChartColumn, Inbox, Siren, House } from "lucide-react";
+import { BookOpenCheck, BriefcaseBusiness, CalendarCheck2, CalendarDays, NotebookPen, UserCog, CircleDollarSign, ChartNoAxesCombined, ClipboardCheck, FolderOpen, LayoutDashboard, Plug, Settings, ShieldCheck, Users, UsersRound, type LucideIcon, Bot, Trash2, ChartColumn, Inbox, Siren, House, WalletCards } from "lucide-react";
 import type { CandidateStage, Page } from "../types";
 
 export interface NavigationItem {
@@ -23,6 +23,7 @@ export const primaryNavigation: NavigationGroup[] = [
     { id: "shifts", label: "My shifts", icon: CalendarCheck2 },
     { id: "participants", label: "Participants", icon: UsersRound },
     { id: "homes", label: "Homes", icon: House },
+    { id: "budgets", label: "Plan budgets", icon: WalletCards },
     { id: "roster", label: "Roster", icon: CalendarDays },
     { id: "notes", label: "Shift notes", icon: NotebookPen },
     { id: "incidents", label: "Incidents", icon: Siren },

@@ -22,7 +22,7 @@ const screensFor: Record<string, string[]> = {
   bots: ["bots", "bots-presence"], bot_runs: ["bots", "bots-presence"], bot_actions: ["bots", "bots-presence"],
   ai_usage_events: ["ai-usage", "ai-usage-summary", "ai-usage-bots"], ai_usage_settings: ["ai-usage", "ai-usage-summary", "ai-usage-bots"], ai_credit_purchases: ["ai-usage", "ai-usage-summary"],
   homes: ["homes"], home_rooms: ["homes"], home_residencies: ["homes", "participant-record"], home_notes: ["homes"], home_documents: ["homes"],
-  participants: ["participants", "participant-record"], participant_plans: ["participant-record", "participants"], participant_notes: ["participant-record"], participant_documents: ["participant-record"],
+  participants: ["participants", "participant-record"], participant_plans: ["participant-record", "participants", "budgets"], plan_budget_lines: ["budgets"], participant_notes: ["participant-record"], participant_documents: ["participant-record"],
   worker_availability: ["availability", "availability-warnings"], worker_availability_set: ["availability", "availability-warnings"], worker_leave: ["availability", "availability-warnings"],
   candidates: ["candidates", "job-analysis"], candidate_assessments: ["candidates", "job-analysis"],
   tasks: ["dashboard", "notifications"], appointments: ["dashboard", "notifications"],

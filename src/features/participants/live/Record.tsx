@@ -32,10 +32,10 @@ function RecordSkeleton({ onBack }: { onBack: () => void }) {
 }
 
 /** One participant's full record: header, alerts, and a tab per part of the record. */
-export function ParticipantRecordPage({ id, role, onBack }: { id: string; role: string; onBack: () => void }) {
+export function ParticipantRecordPage({ id, role, onBack, initialTab }: { id: string; role: string; onBack: () => void; initialTab?: RecordTab }) {
   const session = useQuery({ queryKey: ["me"], queryFn: api.me, staleTime: 60_000 });
   const record = useQuery({ queryKey: ["participant-record", id], queryFn: () => liveApi.participantRecord(id), retry: (count, error) => !(error instanceof ApiError && [403, 404].includes(error.status)) && count < 2 });
-  const [tab, setTab] = useState<RecordTab>("overview");
+  const [tab, setTab] = useState<RecordTab>(initialTab ?? "overview");
   const [editing, setEditing] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [pickerRequest, setPickerRequest] = useState(0);
