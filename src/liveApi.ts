@@ -16,6 +16,8 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
   const response = await fetch(`${apiBaseUrl}${url}`, { ...options, credentials: url.startsWith("/v1/public/") ? "omit" : "include", headers: { ...(options?.body ? { "content-type": "application/json" } : {}), ...options?.headers } });
   if (!response.ok) {
     const body = await response.json().catch(() => ({ error: { code: "REQUEST_FAILED", message: `Request failed with status ${response.status}` } }));
+    // The plan doesn't include this (or the trial has ended): the workspace shows a way to the Billing settings.
+    if (response.status === 402) window.dispatchEvent(new CustomEvent("provider-plan-needed", { detail: { code: body.error?.code, message: body.error?.message, needs: body.error?.needs } }));
     throw new ApiError(response.status, body.error?.code ?? "REQUEST_FAILED", body.error?.message ?? "Something went wrong", body.error?.fields);
   }
   return response.status === 204 ? (undefined as T) : response.json() as Promise<T>;
@@ -986,4 +988,20 @@ export const aiUsageApi = {
   bots: () => request<{ data: AiBotEstimates }>("/v1/ai-usage/bots").then((result) => result.data),
   saveSettings: (input: AiCreditSettingsInput) => request<{ data: AiCreditsOverview }>("/v1/ai-usage/settings", { method: "PATCH", body: JSON.stringify(input) }).then((result) => result.data),
   purchase: (pack: AiCreditPack["id"]) => request<{ data: { mode: "stripe"; url: string } | { mode: "test"; credits: number } }>("/v1/ai-usage/purchase", { method: "POST", body: JSON.stringify({ pack }) }).then((result) => result.data),
+};
+
+export type BillingPlanKey = "starter" | "growth" | "scale";
+export interface BillingOverview {
+  state: "trial" | "active" | "past_due" | "lapsed"; mode: "stripe" | "test" | "off";
+  trial: { endsAt: string; daysLeft: number; days: number };
+  plan?: { key: BillingPlanKey; name: string; interval: "month" | "year" };
+  seats: number; billedSeats: number; minimumStaff: number; total?: number; renewsAt?: string; cancelAtPeriodEnd: boolean; aiCredits: number;
+  canManageCard: boolean; canManage: boolean; yearlyMonths: number;
+  plans: Array<{ key: BillingPlanKey; name: string; monthly: number; yearly: number; creditsPerStaff: number }>;
+}
+/** The business's plan: where it stands, choosing or changing a plan (Stripe Checkout), and Stripe's card and invoice page. */
+export const billingApi = {
+  overview: () => request<{ data: BillingOverview }>("/v1/billing").then((result) => result.data),
+  choose: (plan: BillingPlanKey, interval: "month" | "year") => post<{ url?: string; changed?: boolean }>("/v1/billing/choose", { plan, interval }),
+  portal: () => post<{ url: string }>("/v1/billing/portal"),
 };

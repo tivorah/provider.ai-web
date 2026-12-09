@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, Building2, Check, Gauge, LockKeyhole, LogOut, Monitor, Plug, Sparkles, UserRound, UsersRound, type LucideIcon, Link2 } from "lucide-react";
+import { ArrowUpRight, Building2, Check, CreditCard, Gauge, LockKeyhole, LogOut, Monitor, Plug, Sparkles, UserRound, UsersRound, type LucideIcon, Link2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { PageHeader } from "../components/PageHeader";
 import { Skeleton } from "../components/Skeleton";
 import { AccentPicker } from "../components/ThemeToggle";
 import { can, canAccessPage, displayRoleName } from "../config/product";
 import { AiCreditsSection } from "../features/ai-usage/AiCredits";
+import { BillingSection } from "../features/billing/Billing";
 import { liveApi } from "../liveApi";
 import { SecuritySettings } from "../features/auth/SecuritySettings";
 import { LinkedBusinesses } from "../features/workspaces/LinkedBusinesses";
@@ -60,6 +61,7 @@ export function LiveSettings({ principal }: { principal: Principal }) {
   const canWorkforce = canAccessPage(principal, "people");
   const canIntegrations = canAccessPage(principal, "integrations");
   const canCredits = can(principal, "ai_usage", "read") && Boolean(principal.permissions);
+  const canBilling = can(principal, "organisation", "admin") && Boolean(principal.permissions);
   const sage = useQuery({ queryKey: ["assistant-status"], queryFn: liveApi.assistantStatus, staleTime: 60_000, retry: false });
   const xero = useQuery({ queryKey: ["xero-status"], queryFn: liveApi.xeroStatus, enabled: canIntegrations, retry: false });
   const team = useQuery({ queryKey: ["employees"], queryFn: liveApi.employees, enabled: canWorkforce });
@@ -79,6 +81,7 @@ export function LiveSettings({ principal }: { principal: Principal }) {
 
   const sections = [
     { id: "workspace", label: "Workspace", icon: Building2 },
+    ...(canBilling ? [{ id: "billing", label: "Plan & billing", icon: CreditCard }] : []),
     { id: "businesses", label: "Linked businesses", icon: Link2 },
     { id: "account", label: "Your account", icon: UserRound },
     { id: "display", label: "Display", icon: Monitor },
@@ -110,6 +113,14 @@ export function LiveSettings({ principal }: { principal: Principal }) {
               <Fact wide label="Your access" value={<span className="whitespace-normal font-normal text-copy"><strong className="font-semibold text-ink">{displayRoleName(principal)}.</strong> {principal.customRoleId ? "A custom role set by your administrator." : roleSummary[role] ?? "Access set by your administrator."}{canAccessPage(principal, "access") && <> <button type="button" className="border-0 bg-transparent p-0 font-semibold text-ink hover:underline" onClick={() => navigate("access")}>Manage team &amp; access</button></>}</span>} />
             </dl>
           </Card>
+
+          {canBilling && (
+            <div className="xl:col-span-2">
+              <Card id="billing" icon={CreditCard} title="Plan & billing" description="Your plan, what it costs for your team, and your card and invoices. You pay per staff member; participants are unlimited.">
+                <BillingSection />
+              </Card>
+            </div>
+          )}
 
           <div className="xl:col-span-2"><LinkedBusinesses principal={principal} Card={Card} /></div>
 

@@ -2,7 +2,7 @@ import { ArrowUpRight, BookOpen, BriefcaseBusiness, ChevronDown, LayoutGrid, Men
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 export type PublicDestination = "home" | "about" | "ndis" | "ai" | "sage" | "security" | "contact" | "privacy" | "terms";
-export const marketingWidth = "mx-auto w-full max-w-[1240px] px-6 sm:px-10";
+export const marketingWidth = "mx-auto w-full max-w-[1240px] px-4 sm:px-10";
 export const marketingAction = "inline-flex min-h-12 items-center justify-center gap-3 rounded-full bg-brand-600 px-6 text-sm font-semibold text-white transition-[transform,background-color] duration-200 hover:-translate-y-0.5 hover:bg-brand-700 active:scale-[.98]";
 export const marketingHeading = "text-[clamp(32px,4vw,48px)] font-medium leading-[1.12] tracking-[-.045em] text-ink";
 

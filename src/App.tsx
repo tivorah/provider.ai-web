@@ -1,3 +1,4 @@
+import { BillingBanner } from "./features/billing/Billing";
 import { flushSync } from "react-dom";
 import { AuthSkeleton, BootSkeleton, PageSkeleton, PublicSkeleton, SIGNED_IN_HINT, wasSignedIn } from "./components/Skeleton";
 import { useHookstate } from "@hookstate/core";
@@ -653,6 +654,7 @@ export function App() {
       <TopProgress />
       <main className="min-w-0 min-[821px]:col-start-2">
         {isMockMode && <div role="status" className="border-b border-line bg-[#fafaf8] px-5 py-1 text-center text-[11.5px] leading-5 text-muted">Demo workspace · Fictional people and activity. Changes stay in this browser.</div>}
+        {!isMockMode && <BillingBanner />}
         <header className="topbar max-[820px]:[padding:0_18px] max-[570px]:[&_.search]:[width:auto] max-[570px]:[&_.search]:[flex:1] sticky top-0 z-10 flex h-[60px] items-center justify-between border-b border-line bg-white/85 px-5 backdrop-blur-xl lg:px-8">
           <button
             className="mobile-menu [display:none] max-[820px]:[display:grid] grid size-10 place-items-center rounded-lg border border-line bg-white lg:hidden"
