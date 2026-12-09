@@ -96,6 +96,7 @@ const chunks = {
   AcceptInvitation: () => import("./pages/AcceptInvitation"),
   JoinWithCode: () => import("./pages/JoinWithCode"),
   ResetPassword: () => import("./pages/ResetPassword"),
+  LegalPage: () => import("./pages/legal/LegalPage"),
 };
 const Auth = lazy(() => chunks.Auth().then((module) => ({ default: module.Auth })));
 const Recruitment = lazy(() => chunks.Recruitment().then((module) => ({ default: module.Recruitment })));
@@ -139,6 +140,7 @@ const MyShifts = lazy(() => chunks.MyShifts().then((module) => ({ default: modul
 const ShiftNotesReview = lazy(() => chunks.ShiftNotesReview().then((module) => ({ default: module.ShiftNotesReview })));
 const AcceptInvitation = lazy(() => chunks.AcceptInvitation().then((module) => ({ default: module.AcceptInvitation })));
 const JoinWithCode = lazy(() => chunks.JoinWithCode().then((module) => ({ default: module.JoinWithCode })));
+const LegalPage = lazy(() => chunks.LegalPage().then((module) => ({ default: module.LegalPage })));
 const ResetPassword = lazy(() => chunks.ResetPassword().then((module) => ({ default: module.ResetPassword })));
 const pageChunks: Partial<Record<Page, (keyof typeof chunks)[]>> = isMockMode
   ? { participants: ["ParticipantDirectory"], roster: ["RosterPage"], people: ["PeoplePage"], recruitment: ["Recruitment"], goals: ["PerformanceGoals"], compliance: ["CompliancePage"], finance: ["FinancePage"], analytics: ["AnalyticsPage"], reports: ["Reports"], inbox: ["InboxPage"], integrations: ["IntegrationsPage"], access: ["AccessManagement"], settings: ["Settings"] }
@@ -218,6 +220,8 @@ export function App() {
     "sage",
     "security",
     "contact",
+    "privacy",
+    "terms",
   ] as const;
   type PublicView = (typeof publicPages)[number];
   const readPublicView = (): PublicView => {
@@ -406,6 +410,8 @@ export function App() {
       <Suspense fallback={<AuthSkeleton />}><Auth key={authMode} initialMode={authMode} onBack={() => navigatePublic("home")} /></Suspense>
     ) : publicView === "about" ? (
       <Suspense fallback={<PublicSkeleton />}><StoryPage onNavigate={navigatePublic} onGetStarted={() => openAuth("register")} onSignIn={() => openAuth("login")} /></Suspense>
+    ) : publicView === "privacy" || publicView === "terms" ? (
+      <Suspense fallback={<PublicSkeleton />}><LegalPage page={publicView} onNavigate={navigatePublic} onGetStarted={() => openAuth("register")} onSignIn={() => openAuth("login")} /></Suspense>
     ) : publicView === "security" ? (
       <Suspense fallback={<PublicSkeleton />}><SecurityPage onNavigate={navigatePublic} onGetStarted={() => openAuth("register")} onSignIn={() => openAuth("login")} /></Suspense>
     ) : publicView === "ai" ? (

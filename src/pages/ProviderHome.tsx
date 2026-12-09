@@ -8,7 +8,7 @@ import { PublicShell, marketingWidth, marketingAction } from "../components/Publ
 import { MeetTheCrew } from "./MeetTheCrew";
 import { Pricing } from "./Pricing";
 
-type Destination = "about" | "ndis" | "ai" | "sage" | "security" | "contact";
+type Destination = "about" | "ndis" | "ai" | "sage" | "security" | "contact" | "privacy" | "terms";
 const wrap = marketingWidth;
 const primary = marketingAction;
 const heading = "text-[clamp(32px,4.2vw,54px)] font-semibold leading-[1.06] tracking-[-.045em] text-ink";

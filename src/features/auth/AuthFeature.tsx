@@ -84,6 +84,7 @@ export function Auth({ onBack, initialMode = "register" }: { onBack?: () => void
             {signIn && <button type="button" className="-mt-2 justify-self-end border-0 bg-transparent p-0 text-[13px] font-medium text-copy hover:text-ink hover:underline" onClick={() => { setError(""); setForgot("asking"); }}>Forgot your password?</button>}
             {error && <p role="alert" className="m-0 rounded-lg border border-danger/20 bg-danger/5 p-3 text-sm text-danger">{error}</p>}
             <button type="submit" disabled={mutation.isPending} className="primary-button mt-1 min-h-12! w-full justify-center rounded-lg! text-[15px]!">{mutation.isPending ? "Please wait…" : signIn ? "Continue" : "Create workspace"}<ArrowRight size={17} /></button>
+            {!signIn && <p className="m-0 text-center text-[12.5px] leading-5 text-muted">By creating a workspace you agree to our <a href="#/terms" target="_blank" rel="noopener" className="font-semibold text-ink">Terms of service</a> and <a href="#/privacy" target="_blank" rel="noopener" className="font-semibold text-ink">Privacy policy</a>.</p>}
           </form>
           {signIn && <>
             <div className="my-6 flex items-center gap-3 text-[13px] text-muted"><span className="h-px flex-1 bg-line" />Or<span className="h-px flex-1 bg-line" /></div>
