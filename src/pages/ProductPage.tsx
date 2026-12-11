@@ -99,7 +99,7 @@ export function ProductPage({ onNavigate, onGetStarted, onSignIn }: { onNavigate
             </div>
             <div className="bg-pine-100 p-4 sm:p-8 max-lg:order-first">
               <div key={`shot-${module.id}`} className="step-in overflow-hidden rounded-2xl border border-white bg-white shadow-[0_30px_60px_-30px_rgba(31,33,36,.5)]">
-                <div className="flex items-center gap-1.5 border-b border-line bg-[#f6f8f7] px-3.5 py-2.5"><i className="size-2.5 rounded-full bg-[#f3a6a0]" /><i className="size-2.5 rounded-full bg-[#f1d38a]" /><i className="size-2.5 rounded-full bg-[#9bd8b0]" /><span className="ml-2 truncate rounded-md bg-white px-2.5 py-1 text-[10.5px] text-muted">app.vivaworkbench.com/{module.path}</span></div>
+                <div className="flex items-center gap-1.5 border-b border-line bg-[#f6f8f7] px-3.5 py-2.5"><i className="size-2.5 rounded-full bg-[#f3a6a0]" /><i className="size-2.5 rounded-full bg-[#f1d38a]" /><i className="size-2.5 rounded-full bg-[#9bd8b0]" /><span className="ml-2 truncate rounded-md bg-white px-2.5 py-1 text-[10.5px] text-muted">vivaworkbench.com/{module.path}</span></div>
                 <img src={module.image} alt={`The ${module.name} screen in VivaWorkbench.`} width="1440" height="900" loading="lazy" className="block h-auto w-full" />
               </div>
             </div>
