@@ -9,6 +9,10 @@ export const LEGAL = {
   abn: "",
   product: "VivaWorkbench",
   email: "privacy@vivaworkbench.com",
+  /** Help with the product, billing and accounts. */
+  support: "support@vivaworkbench.com",
+  /** Sales and general enquiries. */
+  contact: "contact@vivaworkbench.com",
   state: "South Australia",
   updated: "9 December 2026",
 };

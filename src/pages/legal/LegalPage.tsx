@@ -31,6 +31,7 @@ export function LegalPage({ page, onNavigate, onGetStarted, onSignIn }: { page: 
         <div className="mt-10 rounded-xl bg-canvas p-6 text-[14.5px] leading-7">
           <p className="m-0"><strong className="font-semibold text-ink">{LEGAL.entity}</strong>{LEGAL.abn ? ` · ABN ${LEGAL.abn}` : ""}</p>
           <p className="m-0">Privacy and legal: <a href={`mailto:${LEGAL.email}`} className="font-semibold text-ink">{LEGAL.email}</a></p>
+          <p className="m-0">Help and billing: <a href={`mailto:${LEGAL.support}`} className="font-semibold text-ink">{LEGAL.support}</a></p>
           <button type="button" onClick={() => onNavigate(other.to)} className="mt-3 border-0 bg-transparent p-0 font-semibold text-ink hover:underline lg:hidden">Read our {other.label.toLowerCase()} →</button>
         </div>
       </article>
